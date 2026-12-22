@@ -11,6 +11,9 @@ Personaje en tercera persona que corre, salta, se cuelga de bordes y trepa.
 - Puedes saltar un instante después de salirte de una orilla, y el Espacio se recuerda si lo presionas justo antes de tocar el suelo.
 - Bordes: se agarra en el aire, queda colgado con las manos sobre el borde y, al presionar Espacio, sube con una animación completa (apoya los pies, se jala, pasa el torso, sube la rodilla y se pone de pie).
 
+- Las manos se apoyan en el borde y los pies en la pared con cinemática inversa (IK); en un escalón, cada pie pisa a su altura.
+- La cámara no atraviesa paredes: se acerca al personaje si algo se interpone y vuelve despacio.
+
 ### Personaje
 Robot con esqueleto ("RobotExpressive" de Quaternius, licencia CC0 1.0, dominio público), animado con un AnimationTree.
 Caminar, trotar y estar parado vienen del modelo; salto, caída, aterrizaje, colgarse, moverse de lado y subir se generan con `tools/build_robot_character.gd`. Detalles en `assets/characters/robot/LICENSE.md` y `docs/movimiento.md`.
