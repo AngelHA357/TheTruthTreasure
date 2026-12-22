@@ -1,31 +1,73 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
-[ext_resource type="Script" path="res://player/robot_character.gd" id="1_n6h50"]
-[ext_resource type="PackedScene" path="res://assets/characters/robot/RobotExpressive.glb" id="2_8l4hy"]
-[ext_resource type="AnimationLibrary" path="res://player/animations/moves.tres" id="3_y3ge4"]
-[ext_resource type="AnimationLibrary" path="res://assets/characters/robot/robot_animations.res" id="4_4fvhe"]
-[ext_resource type="AnimationNodeStateMachine" path="res://player/animations/robot_tree.tres" id="5_qkv6b"]
+[ext_resource type="Script" path="res://player/robot_character.gd" id="1_6b88r"]
+[ext_resource type="PackedScene" path="res://assets/characters/robot/RobotExpressive.glb" id="2_oj65i"]
+[ext_resource type="Script" path="res://player/ik/legs_ik.gd" id="3_rjuao"]
+[ext_resource type="Script" path="res://player/ik/arms_ik.gd" id="4_v3p0b"]
+[ext_resource type="AnimationLibrary" path="res://player/animations/moves.tres" id="5_6h3ey"]
+[ext_resource type="AnimationLibrary" path="res://assets/characters/robot/robot_animations.res" id="6_g0o1n"]
+[ext_resource type="AnimationNodeStateMachine" path="res://player/animations/robot_tree.tres" id="7_omov6"]
 
 [node name="RobotCharacter" type="Node3D"]
-script = ExtResource("1_n6h50")
-hang_down = 1.6
-hand_spread = 0.67
+script = ExtResource("1_6b88r")
+hang_down = 1.57
+hand_spread = 0.58
 walk_speed = 1.16609
 run_speed = 1.50497
 
-[node name="Model" type="Node3D" parent="." instance=ExtResource("2_8l4hy")]
+[node name="Model" parent="." instance=ExtResource("2_oj65i")]
 transform = Transform3D(-0.377179, 0, -3.2974e-08, 0, 0.377179, 0, 3.2974e-08, 0, -0.377179, 0, 0, 0)
+
+[node name="LegsIK" type="SkeletonModifier3D" parent="Model/RootNode/RobotArmature/Skeleton3D" index="14"]
+_import_path = NodePath("")
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("3_rjuao")
+
+[node name="ArmsIK" type="SkeletonModifier3D" parent="Model/RootNode/RobotArmature/Skeleton3D" index="15"]
+_import_path = NodePath("")
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("4_v3p0b")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 root_node = NodePath("../Model")
 libraries = {
-"moves": ExtResource("3_y3ge4"),
-"robot": ExtResource("4_4fvhe")
+"moves": ExtResource("5_6h3ey"),
+"robot": ExtResource("6_g0o1n")
 }
 
 [node name="AnimationTree" type="AnimationTree" parent="."]
 root_node = NodePath("../Model")
-tree_root = ExtResource("5_qkv6b")
+tree_root = ExtResource("7_omov6")
 anim_player = NodePath("../AnimationPlayer")
 parameters/Air/blend_position = 0
 parameters/Climb/Seek/seek_request = -1.0
@@ -33,3 +75,5 @@ parameters/Hang/blend_position = Vector2(0, 0)
 parameters/Locomotion/Land/blend_amount = 0
 parameters/Locomotion/Pace/scale = 1.0
 parameters/Locomotion/Speed/blend_position = 0
+
+[editable path="Model"]

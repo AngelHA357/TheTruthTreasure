@@ -1,6 +1,6 @@
 [gd_resource type="AnimationLibrary" load_steps=11 format=3]
 
-[sub_resource type="Animation" id="Animation_oy3kn"]
+[sub_resource type="Animation" id="Animation_yve5u"]
 loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -269,7 +269,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0375477, 0.459482, 0.887286, 0.0137748, 1, 1, 0.0375477, 0.459482, 0.887286, 0.0137748)
 
-[sub_resource type="Animation" id="Animation_ibruh"]
+[sub_resource type="Animation" id="Animation_nwa6a"]
 loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -538,7 +538,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0278183, 0.799678, 0.599095, 0.0287356, 1, 1, 0.0278183, 0.799678, 0.599095, 0.0287356)
 
-[sub_resource type="Animation" id="Animation_ofps3"]
+[sub_resource type="Animation" id="Animation_g61ne"]
 loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -807,7 +807,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0329726, 0.664716, 0.746025, 0.0226361, 1, 1, 0.0329726, 0.664716, 0.746025, 0.0226361)
 
-[sub_resource type="Animation" id="Animation_rq2vy"]
+[sub_resource type="Animation" id="Animation_pgxl1"]
 loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -1076,7 +1076,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0355374, 0.566519, 0.823077, 0.0183486, 1, 1, 0.0355374, 0.566519, 0.823077, 0.0183486)
 
-[sub_resource type="Animation" id="Animation_omenu"]
+[sub_resource type="Animation" id="Animation_con3t"]
 loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -1345,7 +1345,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0292197, 0.768737, 0.638314, 0.0273094, 1, 1, 0.0292197, 0.768737, 0.638314, 0.0273094)
 
-[sub_resource type="Animation" id="Animation_8s6u5"]
+[sub_resource type="Animation" id="Animation_d5lt6"]
 loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -1614,7 +1614,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0270913, 0.814404, 0.578918, 0.0294221, 1, 1, 0.0270913, 0.814404, 0.578918, 0.0294221)
 
-[sub_resource type="Animation" id="Animation_uy7b8"]
+[sub_resource type="Animation" id="Animation_h22wm"]
 loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -1883,7 +1883,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0384743, 0.391707, 0.919221, 0.0109226, 1, 1, 0.0384743, 0.391707, 0.919221, 0.0109226)
 
-[sub_resource type="Animation" id="Animation_owiab"]
+[sub_resource type="Animation" id="Animation_cgnq1"]
 length = 0.872665
 loop_mode = 1
 tracks/0/type = "position_3d"
@@ -2153,7 +2153,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0292197, 0.768737, 0.638314, 0.0273094, 0.036361, 1, 0.0296403, 0.758732, 0.650174, 0.0268523, 0.0727221, 1, 0.0300257, 0.749244, 0.661085, 0.0264206, 0.109083, 1, 0.0303517, 0.740972, 0.670344, 0.0260455, 0.145444, 1, 0.0305987, 0.734546, 0.677379, 0.0257549, 0.181805, 1, 0.0307525, 0.730473, 0.68177, 0.025571, 0.218166, 1, 0.0308047, 0.729078, 0.683261, 0.0255081, 0.254527, 1, 0.0307525, 0.730473, 0.68177, 0.025571, 0.290888, 1, 0.0305987, 0.734546, 0.677379, 0.0257549, 0.327249, 1, 0.0303517, 0.740972, 0.670344, 0.0260455, 0.36361, 1, 0.0300257, 0.749244, 0.661085, 0.0264206, 0.399971, 1, 0.0296403, 0.758732, 0.650174, 0.0268523, 0.436332, 1, 0.0292197, 0.768737, 0.638314, 0.0273094, 0.472693, 1, 0.0287921, 0.778556, 0.626299, 0.0277598, 0.509054, 1, 0.0283874, 0.787537, 0.614968, 0.0281735, 0.545415, 1, 0.0280352, 0.795118, 0.605134, 0.0285241, 0.581776, 1, 0.0277619, 0.800852, 0.597525, 0.0287901, 0.618137, 1, 0.0275888, 0.804419, 0.592714, 0.028956, 0.654498, 1, 0.0275296, 0.805629, 0.591068, 0.0290124, 0.690859, 1, 0.0275888, 0.804419, 0.592714, 0.028956, 0.727221, 1, 0.0277619, 0.800852, 0.597525, 0.0287901, 0.763582, 1, 0.0280352, 0.795118, 0.605134, 0.0285241, 0.799943, 1, 0.0283874, 0.787537, 0.614968, 0.0281735, 0.836304, 1, 0.0287921, 0.778556, 0.626299, 0.0277598, 0.872665, 1, 0.0292197, 0.768737, 0.638314, 0.0273094)
 
-[sub_resource type="Animation" id="Animation_rsdqr"]
+[sub_resource type="Animation" id="Animation_1r3i7"]
 length = 0.872665
 loop_mode = 1
 tracks/0/type = "position_3d"
@@ -2423,7 +2423,7 @@ tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0.0292197, 0.768737, 0.638314, 0.0273094, 0.036361, 1, 0.0296403, 0.758732, 0.650174, 0.0268523, 0.0727221, 1, 0.0300257, 0.749244, 0.661085, 0.0264206, 0.109083, 1, 0.0303517, 0.740972, 0.670344, 0.0260455, 0.145444, 1, 0.0305987, 0.734546, 0.677379, 0.0257549, 0.181805, 1, 0.0307525, 0.730473, 0.68177, 0.025571, 0.218166, 1, 0.0308047, 0.729078, 0.683261, 0.0255081, 0.254527, 1, 0.0307525, 0.730473, 0.68177, 0.025571, 0.290888, 1, 0.0305987, 0.734546, 0.677379, 0.0257549, 0.327249, 1, 0.0303517, 0.740972, 0.670344, 0.0260455, 0.36361, 1, 0.0300257, 0.749244, 0.661085, 0.0264206, 0.399971, 1, 0.0296403, 0.758732, 0.650174, 0.0268523, 0.436332, 1, 0.0292197, 0.768737, 0.638314, 0.0273094, 0.472693, 1, 0.0287921, 0.778556, 0.626299, 0.0277598, 0.509054, 1, 0.0283874, 0.787537, 0.614968, 0.0281735, 0.545415, 1, 0.0280352, 0.795118, 0.605134, 0.0285241, 0.581776, 1, 0.0277619, 0.800852, 0.597525, 0.0287901, 0.618137, 1, 0.0275888, 0.804419, 0.592714, 0.028956, 0.654498, 1, 0.0275296, 0.805629, 0.591068, 0.0290124, 0.690859, 1, 0.0275888, 0.804419, 0.592714, 0.028956, 0.727221, 1, 0.0277619, 0.800852, 0.597525, 0.0287901, 0.763582, 1, 0.0280352, 0.795118, 0.605134, 0.0285241, 0.799943, 1, 0.0283874, 0.787537, 0.614968, 0.0281735, 0.836304, 1, 0.0287921, 0.778556, 0.626299, 0.0277598, 0.872665, 1, 0.0292197, 0.768737, 0.638314, 0.0273094)
 
-[sub_resource type="Animation" id="Animation_2fhsh"]
+[sub_resource type="Animation" id="Animation_giu4x"]
 length = 1.35
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -2694,14 +2694,14 @@ tracks/37/keys = PackedFloat32Array(0, 1, 0.0292197, 0.768737, 0.638314, 0.02730
 
 [resource]
 _data = {
-"Apex": SubResource("Animation_ibruh"),
-"ClimbUp": SubResource("Animation_2fhsh"),
-"Fall": SubResource("Animation_ofps3"),
-"Hang": SubResource("Animation_omenu"),
-"HangSwingBack": SubResource("Animation_uy7b8"),
-"HangSwingFwd": SubResource("Animation_8s6u5"),
-"JumpRise": SubResource("Animation_oy3kn"),
-"Land": SubResource("Animation_rq2vy"),
-"ShimmyLeft": SubResource("Animation_rsdqr"),
-"ShimmyRight": SubResource("Animation_owiab")
+"Apex": SubResource("Animation_nwa6a"),
+"ClimbUp": SubResource("Animation_giu4x"),
+"Fall": SubResource("Animation_g61ne"),
+"Hang": SubResource("Animation_con3t"),
+"HangSwingBack": SubResource("Animation_h22wm"),
+"HangSwingFwd": SubResource("Animation_d5lt6"),
+"JumpRise": SubResource("Animation_yve5u"),
+"Land": SubResource("Animation_pgxl1"),
+"ShimmyLeft": SubResource("Animation_1r3i7"),
+"ShimmyRight": SubResource("Animation_cgnq1")
 }

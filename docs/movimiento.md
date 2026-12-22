@@ -35,8 +35,11 @@ player/player.tscn arma el personaje con nodos; player.gd solo conecta piezas y 
 
 ## Herramientas
 - Usar ya: CharacterBody3D, SpringArm3D (cámara), AnimationTree (cuando haya modelo con esqueleto).
-- IK: SkeletonIK3D existe en 4.3; los nuevos IKModifier3D/TwoBoneIK3D dependen de la versión. Verificar.
-- Animación: Blender + Mixamo para prototipar. Cascadeur y AccuRIG más adelante, si hace falta.
+- IK: en 4.3 se usa SkeletonModifier3D con un solucionador propio (ver paso 4).
+- Animación: Blender + Mixamo para prototipar (Mixamo pide cuenta de Adobe). Ideal: Universal Animation
+  Library de Quaternius (CC0). Cascadeur y AccuRIG más adelante, si hace falta.
+- Regenerar el personaje: `godot --headless --editor --quit` y luego
+  `godot --headless -s res://tools/build_robot_character.gd` (reescribe robot_character.tscn y las animaciones).
 
 ## Repos de referencia (estudiar, no instalar)
 - Godot Third Person Controller: base de locomoción, FSM, coyote/buffer, cámara.
@@ -93,10 +96,27 @@ conservar impulso al aterrizar corriendo.
   animación sube con la rapidez hasta 2.6x; más rápido los pies patinan un poco.
 - procedural_character.gd sigue en el proyecto como alternativa (y fuente de las posturas).
 
+## IK (paso 4, hecho)
+- Godot 4.3 no tiene IKModifier3D/TwoBoneIK3D (llegan en versiones nuevas). Sí tiene SkeletonModifier3D
+  (desde 4.3): un nodo hijo del Skeleton3D que corre después del AnimationTree. SkeletonIK3D existe pero
+  está marcado como obsoleto, así que se usa un solucionador propio de dos huesos (player/ik/two_bone.gd).
+- ArmsIK (player/ik/arms_ik.gd): lleva cada muñeca a 6 cm bajo el borde, a ±0.6 m del centro, con los
+  codos hacia afuera y atrás. Peso: el avance del agarre al colgarse; en la subida se suelta entre
+  t = 0.60 y 0.74, como antes. Moverse de lado: mano sobre mano (una se adelanta y se levanta).
+- LegsIK (player/ik/legs_ik.gd): en el suelo cada pie busca el suelo debajo (hasta 35 cm arriba o abajo)
+  y la cadera baja si un pie tiene que llegar más abajo; en suelo plano no cambia nada. Colgado y al
+  empezar a subir, los pies se apoyan en la pared si hay pared (se sueltan al balancearse).
+  Los pies del robot no son hijos de la pierna: después de la IK se pegan al tobillo con el ángulo
+  que traía la animación.
+- Pruebas: colgado, las muñecas quedan a 0 a 6 cm del objetivo (moverse de lado mueve el objetivo);
+  en un escalón de 20 cm un pie queda en el suelo y el otro arriba, con la cadera 20 cm más abajo.
+- Para leer poses en pruebas: los modificadores corren al final del cuadro, así que la pose que se lee
+  en _physics_process es la de antes de la IK. ArmsIK/LegsIK guardan dónde quedó cada mano o pie.
+
 ## Plan (orden)
-1. Partir player.gd en FSM + sensores + controlador de movimiento, sin cambiar cómo se siente.
-2. Cámara con SpringArm3D.
-3. Modelo con esqueleto + animaciones Mixamo + AnimationTree (BlendSpace caminar/correr).
-4. IK de manos y pies en bordes y terreno.
+1. Partir player.gd en FSM + sensores + controlador de movimiento, sin cambiar cómo se siente (hecho).
+2. Cámara con SpringArm3D (hecho).
+3. Modelo con esqueleto + animaciones + AnimationTree (hecho, con el robot CC0).
+4. IK de manos y pies en bordes y terreno (hecho).
 5. Mecánicas contextuales (vault, mantle, shimmy en esquinas, salto entre bordes).
 6. Motion matching, cuando la versión de Godot lo permita.

@@ -19,6 +19,7 @@ const FPS := 30.0
 # El robot tiene la cabeza muy grande: con los brazos rectos arriba las manos quedan dentro de ella.
 # Colgado abre los brazos (angulo hacia afuera, radianes) y separa mas las manos en el borde.
 const HANG_SPREAD := 0.5
+const WRIST_BELOW_EDGE := 0.06   # igual que en robot_character.gd
 # Brazos durante la subida (el personaje anterior los ponia con IK en los primeros tiempos)
 const CLIMB_ARMS := {
 	0.00: {"sh_l": PI - 0.2, "sh_r": PI - 0.2, "el_l": 0.0, "el_r": 0.0, "shz_l": HANG_SPREAD, "shz_r": HANG_SPREAD},
@@ -80,12 +81,13 @@ func _initialize():
 	hip_scale = rest_c["Hips"].origin.y / PROC_HIPS
 	animated_bones = MAP.keys() + FOLLOW.keys()
 	# Alcance con los brazos arriba: hombro + brazo + antebrazo + mano
+	# La IK lleva la muneca un poco por debajo del borde (los dedos pasan por encima)
 	var arm := 0.0
-	for pair in [["UpperArm.L", "LowerArm.L"], ["LowerArm.L", "Palm2.L"], ["Palm2.L", "Middle2.L_end"]]:
+	for pair in [["UpperArm.L", "LowerArm.L"], ["LowerArm.L", "Palm2.L"]]:
 		arm += rest_c[pair[0]].origin.distance_to(rest_c[pair[1]].origin)
-	var reach: float = rest_c["UpperArm.L"].origin.y + arm * cos(HANG_SPREAD) * 0.97
-	var hang_down: float = snappedf(reach - 0.04, 0.01)
-	var hand_spread: float = snappedf(absf(rest_c["UpperArm.L"].origin.x) + arm * sin(HANG_SPREAD), 0.01)
+	var reach: float = rest_c["UpperArm.L"].origin.y + arm * cos(HANG_SPREAD) * 0.96
+	var hang_down: float = snappedf(reach + WRIST_BELOW_EDGE, 0.01)
+	var hand_spread: float = snappedf(absf(rest_c["UpperArm.L"].origin.x) + arm * sin(HANG_SPREAD) * 0.96, 0.01)
 	print("escala=", scale_m, " cadera=", rest_c["Hips"].origin.y, " alcance=", reach, " hang_down=", hang_down)
 
 	# --- Bibliotecas de animacion ---
@@ -121,11 +123,20 @@ func _initialize():
 	root.set("hand_spread", hand_spread)
 	root.set("walk_speed", speeds["Walking"])
 	root.set("run_speed", speeds["Running"])
-	var model: Node3D = load(GLB).instantiate()
+	var model: Node3D = load(GLB).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	model.name = "Model"
 	model.transform = model_xf
 	root.add_child(model)
 	model.owner = root
+	root.set_editable_instance(model, true)   # para poder colgar la IK del esqueleto del modelo
+	# IK: modificadores del esqueleto que corren despues de la animacion
+	var msk: Skeleton3D = model.find_child("Skeleton3D", true, false)
+	for ik in [["LegsIK", "res://player/ik/legs_ik.gd"], ["ArmsIK", "res://player/ik/arms_ik.gd"]]:
+		var m := SkeletonModifier3D.new()
+		m.name = ik[0]
+		m.set_script(load(ik[1]))
+		msk.add_child(m)
+		m.owner = root
 	var ap := AnimationPlayer.new()
 	ap.name = "AnimationPlayer"
 	root.add_child(ap)
