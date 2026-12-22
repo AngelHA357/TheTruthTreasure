@@ -1,0 +1,94 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://player/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://player/procedural_character.gd" id="2_visual"]
+[ext_resource type="Script" path="res://player/movement_controller.gd" id="3_move"]
+[ext_resource type="Script" path="res://player/state_machine.gd" id="4_fsm"]
+[ext_resource type="Script" path="res://player/states/idle.gd" id="5_idle"]
+[ext_resource type="Script" path="res://player/states/move.gd" id="6_move"]
+[ext_resource type="Script" path="res://player/states/jump.gd" id="7_jump"]
+[ext_resource type="Script" path="res://player/states/fall.gd" id="8_fall"]
+[ext_resource type="Script" path="res://player/states/grab.gd" id="9_grab"]
+[ext_resource type="Script" path="res://player/states/hang.gd" id="10_hang"]
+[ext_resource type="Script" path="res://player/states/climb.gd" id="11_climb"]
+[ext_resource type="Script" path="res://player/environment_detector.gd" id="12_detector"]
+[ext_resource type="Script" path="res://player/camera_rig.gd" id="13_camera"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule_body"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="Capsule_clearance"]
+radius = 0.3
+height = 1.7
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Capsule_body")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="Character" type="Node3D" parent="VisualRoot"]
+script = ExtResource("2_visual")
+
+[node name="MovementController" type="Node" parent="."]
+script = ExtResource("3_move")
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("4_fsm")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("5_idle")
+
+[node name="Move" type="Node" parent="StateMachine"]
+script = ExtResource("6_move")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("7_jump")
+
+[node name="Fall" type="Node" parent="StateMachine"]
+script = ExtResource("8_fall")
+
+[node name="Grab" type="Node" parent="StateMachine"]
+script = ExtResource("9_grab")
+
+[node name="Hang" type="Node" parent="StateMachine"]
+script = ExtResource("10_hang")
+
+[node name="Climb" type="Node" parent="StateMachine"]
+script = ExtResource("11_climb")
+
+[node name="EnvironmentDetector" type="Node3D" parent="."]
+script = ExtResource("12_detector")
+
+[node name="GroundSensor" type="RayCast3D" parent="EnvironmentDetector"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+target_position = Vector3(0, -3, 0)
+
+[node name="WallSensor" type="RayCast3D" parent="EnvironmentDetector"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+target_position = Vector3(0, 0, -0.9)
+
+[node name="LedgeSensor" type="RayCast3D" parent="EnvironmentDetector"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -0.65)
+enabled = false
+target_position = Vector3(0, -1.05, 0)
+
+[node name="ClearanceSensor" type="ShapeCast3D" parent="EnvironmentDetector"]
+top_level = true
+enabled = false
+shape = SubResource("Capsule_clearance")
+target_position = Vector3(0, 0, 0)
+max_results = 1
+
+[node name="CameraPivot" type="Node3D" parent="."]
+top_level = true
+script = ExtResource("13_camera")
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
+spring_length = 4.0
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D"]

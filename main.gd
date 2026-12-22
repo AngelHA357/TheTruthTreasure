@@ -38,7 +38,7 @@ func _ready():
 	]
 	for b in blocks:
 		_pillar(b[0], b[1])
-	var p = preload("res://player.gd").new()
+	var p = preload("res://player/player.tscn").instantiate()
 	p.position = Vector3(0, 1, 2)
 	add_child(p)
 

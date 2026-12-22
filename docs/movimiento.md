@@ -1,0 +1,66 @@
+# Movimiento del personaje (TheTruthTreasure)
+
+Objetivo: locomoción y escalada que se sientan como Tomb Raider (2013 a Shadow) y Uncharted 3+.
+Fuente: recomendaciones que pasó wacho el 22 dic 2026, más lo que vamos aprendiendo.
+
+## Estado actual (22 dic 2026)
+- Godot del usuario: 4.3. Todo se prueba en 4.3 (headless y con xvfb + opengl3).
+- Ya hay: inercia, giros en arco, pivote, coyote time, jump buffer, gravedad asimétrica, aterrizaje,
+  bordes GRAB/HANG/CLIMB, IK de brazos casera, trepada por keyframes de 1.35 s.
+
+## Estructura del código (paso 1, hecho)
+player/player.tscn arma el personaje con nodos; player.gd solo conecta piezas y guarda datos compartidos
+(facing, borde agarrado, balanceo, climb_t, buffer de salto).
+- MovementController (movement_controller.gd): velocidad, aceleración, giros, gravedad, salto, aterrizaje.
+  Emite `landed(amount)` y `jumped` para la animación.
+- StateMachine (state_machine.gd) + states/: Idle, Move, Jump, Fall, Grab, Hang, Climb.
+  Idle/Move heredan de ground_state.gd; Jump/Fall de air_state.gd. `transition_and_run()` deja que el
+  estado nuevo actúe en el mismo cuadro (sin un cuadro quieto al aterrizar o caer de una orilla).
+- EnvironmentDetector (environment_detector.gd): gira con el personaje. GroundSensor, WallSensor y
+  LedgeSensor son RayCast3D; ClearanceSensor es ShapeCast3D (cápsula) para ver si cabe el cuerpo arriba.
+  Pared y techo se revisan con consultas directas al espacio físico.
+- VisualRoot/Character: solo muestra. Lee anim_mode (ground, air, hang, climb) y nunca mueve al cuerpo.
+- CameraPivot: cámara (camera_rig.gd).
+- La subida: states/climb.gd tiene el camino del cuerpo (lógica); la animación usa los mismos tiempos
+  y sigue player.climb_t. Así el colisionador y el modelo no se desincronizan.
+- Verificación del paso 1: un recorrido grabado (correr, saltar, agarrarse, moverse de lado, subir, caer)
+  dio exactamente las mismas posiciones y las mismas imágenes que el script viejo.
+
+## Decisiones
+- Base: CharacterBody3D nativo + GDScript, sin plugins para el controlador.
+- Arquitectura: máquina de estados (un nodo por estado) + detector de entorno (sensores) +
+  controlador de movimiento central + controlador de animación + IK + cámara. La animación no decide
+  la posición; si se usa root motion, controlado explícitamente.
+- Crecer la estructura de a poco: no crear todos los nodos el primer día.
+
+## Herramientas
+- Usar ya: CharacterBody3D, SpringArm3D (cámara), AnimationTree (cuando haya modelo con esqueleto).
+- IK: SkeletonIK3D existe en 4.3; los nuevos IKModifier3D/TwoBoneIK3D dependen de la versión. Verificar.
+- Animación: Blender + Mixamo para prototipar. Cascadeur y AccuRIG más adelante, si hace falta.
+
+## Repos de referencia (estudiar, no instalar)
+- Godot Third Person Controller: base de locomoción, FSM, coyote/buffer, cámara.
+- Anand Egan / ParkourCharacterController: escalada, wall run, slide. Más parkour libre que Tomb Raider.
+- ItsAshn / Godot Motion Matching: pose search, inertialization, foot/hand IK. Pide Godot 4.7 según su repo. Para más adelante.
+- Ledge Grab & Mantle (itch.io, de pago): agarre, mantle, shimmy, esquinas, chequeo de espacio. Revisar licencia antes de comprar.
+
+## Valores iniciales de prueba (ilustrativos, no de Tomb Raider)
+caminar 2.5 m/s, correr 5.5, sprint 7, aceleración 12 m/s², desaceleración 16 m/s², giro 8 rad/s.
+Usar move_toward(); aceleración distinta por estado. Curva de control aéreo según tiempo desde el despegue.
+
+## Detección de bordes (checklist)
+1. Pared delante. 2. Superficie arriba a altura de manos. 3. Normal válida. 4. Espacio libre para el cuerpo.
+5. Posición y orientación del agarre. 6. Dentro de rango. Combinar RayCast3D, ShapeCast3D y
+PhysicsDirectSpaceState3D.
+
+## Movimiento contextual
+vault para obstáculos bajos, mantle para plataformas altas, aterrizaje fuerte según altura de caída,
+conservar impulso al aterrizar corriendo.
+
+## Plan (orden)
+1. Partir player.gd en FSM + sensores + controlador de movimiento, sin cambiar cómo se siente.
+2. Cámara con SpringArm3D.
+3. Modelo con esqueleto + animaciones Mixamo + AnimationTree (BlendSpace caminar/correr).
+4. IK de manos y pies en bordes y terreno.
+5. Mecánicas contextuales (vault, mantle, shimmy en esquinas, salto entre bordes).
+6. Motion matching, cuando la versión de Godot lo permita.
