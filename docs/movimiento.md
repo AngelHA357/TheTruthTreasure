@@ -57,6 +57,16 @@ PhysicsDirectSpaceState3D.
 vault para obstáculos bajos, mantle para plataformas altas, aterrizaje fuerte según altura de caída,
 conservar impulso al aterrizar corriendo.
 
+## Cámara (paso 2, hecho)
+- CameraPivot sigue al personaje con retraso (12/s horizontal, 7/s vertical) y gira con el mouse.
+- SpringArm3D con una esfera de 0.2 m (no un rayo): el plano cercano no se mete en la pared.
+- El brazo se acorta al instante y se alarga despacio (3 m/s) cuando la pared deja de estorbar.
+- El pivote se aparta de las paredes (consulta get_rest_info con una esfera de 0.32 m): al colgarse,
+  el pivote quedaba casi pegado al muro y el barrido del brazo empezaba dentro de la pared.
+- Hombro: el brazo sale 0.35 m a la derecha, y se acerca al centro si hay una pared a ese lado.
+- Prueba automática: girando la cámara 360° junto a tres paredes, la cámara nunca quedó dentro de
+  una pared ni con una pared entre ella y el personaje (antes: 223 cuadros malos de 519).
+
 ## Plan (orden)
 1. Partir player.gd en FSM + sensores + controlador de movimiento, sin cambiar cómo se siente.
 2. Cámara con SpringArm3D.
