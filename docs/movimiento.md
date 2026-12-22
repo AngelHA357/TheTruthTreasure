@@ -67,6 +67,32 @@ conservar impulso al aterrizar corriendo.
 - Prueba automática: girando la cámara 360° junto a tres paredes, la cámara nunca quedó dentro de
   una pared ni con una pared entre ella y el personaje (antes: 223 cuadros malos de 519).
 
+## Personaje con esqueleto (paso 3, hecho)
+- Modelo: RobotExpressive de Quaternius (Tomás Laulhé), CC0 1.0, tomado del repo de three.js
+  (examples/models/gltf/RobotExpressive). Mixamo pide cuenta de Adobe; OpenGameArt y la tienda de Godot
+  no estaban al alcance desde la nube. La Universal Animation Library de Quaternius (CC0, más de 100
+  animaciones) sería mejor cuando se pueda bajar: probar a cambiarla más adelante.
+- El robot trae Idle, Walking y Running. JumpRise, Apex, Fall, Land, Hang, HangSwingFwd/Back,
+  ShimmyLeft/Right y ClimbUp se generan con tools/build_robot_character.gd a partir de las posturas del
+  personaje anterior (procedural_character.gd), convertidas a huesos del robot.
+- Cómo se convierte una postura: cada hueso mapeado gira en el espacio del personaje igual que la
+  articulación equivalente; brazos y piernas se alinean primero para que "ángulo 0" apunte hacia abajo.
+  Las piezas que en el modelo cuelgan de otro hueso (el torso de Body, los pies de Bone) se pegan al
+  hueso correcto (Torso_2, LowerLeg) para que no se separen.
+- El robot es un modelo de piezas rígidas con cabeza enorme: con los brazos rectos arriba las manos
+  quedan dentro de la cabeza, así que colgado abre los brazos (HANG_SPREAD = 0.5 rad) y las manos van
+  separadas 0.67 m del centro.
+- player/robot_character.tscn: Model (glb), AnimationPlayer (bibliotecas robot y moves) y AnimationTree:
+  máquina de estados Locomotion (BlendSpace1D por rapidez + TimeScale + Blend2 de aterrizaje),
+  Air (BlendSpace1D por velocidad vertical), Hang (BlendSpace2D: lado x balanceo), Climb (TimeSeek).
+- Climb no avanza con el reloj: robot_character.gd manda seek = climb_t * 1.35 cada cuadro, así la
+  animación sigue a la lógica y el colisionador nunca se desincroniza. No se usa root motion.
+- La profundidad al colgarse sale del modelo: player.hang_down = robot.hang_down (1.6 m, según el largo
+  de los brazos). El camino de la subida se escala con ese valor.
+- Velocidades naturales medidas: caminar 1.17 m/s, correr 1.5 m/s (piernas cortas). El ritmo de la
+  animación sube con la rapidez hasta 2.6x; más rápido los pies patinan un poco.
+- procedural_character.gd sigue en el proyecto como alternativa (y fuente de las posturas).
+
 ## Plan (orden)
 1. Partir player.gd en FSM + sensores + controlador de movimiento, sin cambiar cómo se siente.
 2. Cámara con SpringArm3D.

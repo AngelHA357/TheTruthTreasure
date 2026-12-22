@@ -8,8 +8,6 @@ extends Node3D
 #   4. sin techo encima del borde y suficiente altura para colgarse
 #   5. espacio libre para el cuerpo arriba (ClearanceSensor, ShapeCast3D) -> decide si puede subir
 
-const HANG_DOWN := 2.1      # de las manos a los pies colgado (igual que en player.gd)
-
 var body: CharacterBody3D
 @onready var ground_sensor: RayCast3D = $GroundSensor
 @onready var wall_sensor: RayCast3D = $WallSensor
@@ -61,7 +59,7 @@ func probe_ledge(fwd: Vector3) -> Dictionary:
 	if not ray(e - n * 0.15 + Vector3.UP * 0.05, e - n * 0.15 + Vector3.UP * 0.6).is_empty():
 		return {}
 	# Borde demasiado bajo para colgarse
-	if not ray(e + n * 0.35 - Vector3.UP * 0.2, e + n * 0.35 - Vector3.UP * HANG_DOWN).is_empty():
+	if not ray(e + n * 0.35 - Vector3.UP * 0.2, e + n * 0.35 - Vector3.UP * body.hang_down).is_empty():
 		return {}
 	return {"edge": e, "n": n}
 

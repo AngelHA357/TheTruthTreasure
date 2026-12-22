@@ -1,7 +1,7 @@
 [gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
-[ext_resource type="Script" path="res://player/procedural_character.gd" id="2_visual"]
+[ext_resource type="PackedScene" path="res://player/robot_character.tscn" id="2_visual"]
 [ext_resource type="Script" path="res://player/movement_controller.gd" id="3_move"]
 [ext_resource type="Script" path="res://player/state_machine.gd" id="4_fsm"]
 [ext_resource type="Script" path="res://player/states/idle.gd" id="5_idle"]
@@ -34,8 +34,7 @@ shape = SubResource("Capsule_body")
 
 [node name="VisualRoot" type="Node3D" parent="."]
 
-[node name="Character" type="Node3D" parent="VisualRoot"]
-script = ExtResource("2_visual")
+[node name="Character" parent="VisualRoot" instance=ExtResource("2_visual")]
 
 [node name="MovementController" type="Node" parent="."]
 script = ExtResource("3_move")

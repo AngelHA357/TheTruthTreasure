@@ -15,7 +15,7 @@ func physics_update(d: float):
 		machine.transition("Climb")
 		return
 	if player.drop_pressed():
-		player.global_position = player.edge + player.wall_n * 0.45 - Vector3.UP * player.HANG_DOWN
+		player.global_position = player.edge + player.wall_n * 0.45 - Vector3.UP * player.hang_down
 		player.movement.stop()
 		player.drop_timer = 0.45
 		machine.transition("Fall")

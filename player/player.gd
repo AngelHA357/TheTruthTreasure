@@ -9,7 +9,6 @@ extends CharacterBody3D
 # A/D moverse de lado colgado, mouse para la camara, Esc soltar el mouse.
 
 const BUFFER := 0.15        # recuerda el Espacio si lo presionas justo antes de tocar el suelo
-const HANG_DOWN := 2.1      # de las manos a los pies colgado
 const HANG_OUT := 0.27      # distancia del cuerpo a la pared colgado
 
 @onready var movement: Node = $MovementController
@@ -24,6 +23,7 @@ var jump_buffer := 0.0
 var jump_was := false
 var drop_timer := 0.0       # tras soltarse, no se vuelve a agarrar enseguida
 var anim_mode := "ground"   # lo que debe mostrar la animacion: ground, air, hang, climb
+var hang_down := 2.1        # de las manos a los pies colgado; lo da el modelo (largo de brazos)
 
 # --- Borde agarrado (lo comparten Grab, Hang, Climb y la animacion) ---
 var edge := Vector3.ZERO    # punto del borde frente al personaje (arriba de la pared)
@@ -37,6 +37,8 @@ var shimmy_dir := 0.0
 var climb_t := 0.0          # avance de la subida (0 a 1)
 
 func _ready():
+	if "hang_down" in visual:
+		hang_down = visual.hang_down
 	movement.setup(self)
 	detector.setup(self)
 	visual.setup(self)
@@ -86,7 +88,7 @@ func forward(a: float = facing) -> Vector3:
 	return Vector3(-sin(a), 0, -cos(a))
 
 func hang_pos() -> Vector3:
-	return edge + wall_n * HANG_OUT - Vector3.UP * HANG_DOWN
+	return edge + wall_n * HANG_OUT - Vector3.UP * hang_down
 
 func wall_facing() -> float:
 	return atan2(wall_n.x, wall_n.z)

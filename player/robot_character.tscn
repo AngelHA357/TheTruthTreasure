@@ -1,0 +1,35 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://player/robot_character.gd" id="1_n6h50"]
+[ext_resource type="PackedScene" path="res://assets/characters/robot/RobotExpressive.glb" id="2_8l4hy"]
+[ext_resource type="AnimationLibrary" path="res://player/animations/moves.tres" id="3_y3ge4"]
+[ext_resource type="AnimationLibrary" path="res://assets/characters/robot/robot_animations.res" id="4_4fvhe"]
+[ext_resource type="AnimationNodeStateMachine" path="res://player/animations/robot_tree.tres" id="5_qkv6b"]
+
+[node name="RobotCharacter" type="Node3D"]
+script = ExtResource("1_n6h50")
+hang_down = 1.6
+hand_spread = 0.67
+walk_speed = 1.16609
+run_speed = 1.50497
+
+[node name="Model" type="Node3D" parent="." instance=ExtResource("2_8l4hy")]
+transform = Transform3D(-0.377179, 0, -3.2974e-08, 0, 0.377179, 0, 3.2974e-08, 0, -0.377179, 0, 0, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Model")
+libraries = {
+"moves": ExtResource("3_y3ge4"),
+"robot": ExtResource("4_4fvhe")
+}
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+root_node = NodePath("../Model")
+tree_root = ExtResource("5_qkv6b")
+anim_player = NodePath("../AnimationPlayer")
+parameters/Air/blend_position = 0
+parameters/Climb/Seek/seek_request = -1.0
+parameters/Hang/blend_position = Vector2(0, 0)
+parameters/Locomotion/Land/blend_amount = 0
+parameters/Locomotion/Pace/scale = 1.0
+parameters/Locomotion/Speed/blend_position = 0

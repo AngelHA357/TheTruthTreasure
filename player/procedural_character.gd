@@ -12,6 +12,7 @@ const UPPER_ARM := 0.29
 const FOREARM := 0.30
 
 var player: CharacterBody3D
+var hang_down := 2.1        # de las manos a los pies colgado
 var hips: Node3D
 var spine: Node3D
 var head: Node3D
