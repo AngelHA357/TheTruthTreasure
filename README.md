@@ -21,6 +21,7 @@ Personaje en tercera persona que corre, salta, se cuelga de bordes y trepa.
 ### Personaje
 Una persona de proporciones normales ("Male Base Mesh" de orange-juice-games, licencia CC0 1.0, dominio público), animada con un AnimationTree.
 Todas las animaciones (parado, caminar, correr, salto, caída, aterrizaje, colgarse, moverse de lado y subir) se generan con `tools/build_character.gd`. Detalles en `assets/characters/human/LICENSE.md` y `docs/movimiento.md`.
+La ropa (camiseta, pantalón cargo con bolsillos, cinturón, botas, guantes, muñequeras, bolsa de cadera), el pelo y la cara (ojos, cejas, nariz, labios, orejas) se generan con código en `tools/appearance.gd`, sobre el mismo esqueleto, así que animaciones e IK no cambian. Para rehacer solo la apariencia: `godot --headless -s res://tools/build_appearance.gd`.
 
 ### Nivel de prueba: la montaña
 Al presionar F5 se abre `levels/montana.tscn`: un ascenso de una sola ruta, desde unas ruinas al pie de la montaña hasta un observatorio en la cima, donde hay un cofre que se abre con **E**. El terreno de montaña rodea todo el camino, así que no se ve nada plano ni sin hacer. Cada zona es su propia escena (`levels/zona_N_*.tscn`).

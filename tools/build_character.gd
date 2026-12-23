@@ -142,7 +142,7 @@ func _initialize():
 	model.owner = root
 	root.set_editable_instance(model, true)
 	var mmi: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
-	var colored := _colored_mesh(mmi)
+	var colored: ArrayMesh = preload("res://tools/appearance.gd").new().build(mmi)   # ropa, cara y pelo
 	ResourceSaver.save(colored, "res://assets/characters/human/human_colored_mesh.res")
 	mmi.mesh = load("res://assets/characters/human/human_colored_mesh.res")
 	var msk: Skeleton3D = model.find_child("Skeleton3D", true, false)
