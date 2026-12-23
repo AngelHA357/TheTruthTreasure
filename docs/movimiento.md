@@ -486,6 +486,16 @@ vertical exagerado y pies que se deslizan durante el apoyo.
 - Para leer poses en pruebas: los modificadores corren al final del cuadro, así que la pose que se lee
   en _physics_process es la de antes de la IK. ArmsIK/LegsIK guardan dónde quedó cada mano o pie.
 
+## Nivel de prueba: la montaña (23 dic 2026)
+Pedido de wacho: seis zonas conectadas (entrada derrumbada, acantilados, puente destruido, templo interior, cascada, observatorio), compacto y con verticalidad, que parezca parte del mundo y no un circuito. Escena `levels/montana.tscn` (es la escena principal); cada zona en `levels/zona_N_*.tscn`, todas con el mismo origen. Teclas 1-6 y R en `montana.gd`.
+Medidas que usa el nivel (salen del detector y del controlador; si cambian, revisar el nivel):
+- Subir de un salto: hasta ~0.9 m (la cima del salto es 1.12 m).
+- Borde para agarrarse: 2.0 a 3.2 m sobre donde saltas; debajo del borde, 1.93 m libres frente a la pared (si no, "demasiado bajo"). 2.4-2.8 m es lo cómodo.
+- Subir encima: ~0.9 m de fondo y ~1.9 m libres. Un techo a ~1.2 m sobre el borde deja colgarse pero no subir: así se obliga el shimmy (grieta de la zona 2, alero de la torre en la 6).
+- Hueco con salto corriendo: hasta ~2.4 m; caminando ~0.8 m. Pendiente de más de 45°: resbala.
+- No hay vault/mantle: muros de 1.2 a 1.9 m no se pueden pasar; el nivel no los usa en el camino.
+- Faltan (la geometría ya está): nadar, cuerdas, balanceo, deslizarse por pendientes, agacharse.
+
 ## Plan (orden)
 1. Partir player.gd en FSM + sensores + controlador de movimiento, sin cambiar cómo se siente (hecho).
 2. Cámara con SpringArm3D (hecho).

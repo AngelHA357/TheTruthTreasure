@@ -1,18 +1,27 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://levels/montana.gd" id="1"]
 [ext_resource type="PackedScene" path="res://levels/entorno.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://levels/zona_1_entrada.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://levels/zona_2_acantilados.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://levels/zona_3_puente.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://levels/zona_4_templo.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://levels/zona_5_cascada.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://levels/zona_6_observatorio.tscn" id="8"]
 
 [node name="Montana" type="Node3D"]
 script = ExtResource("1")
 
 [node name="Entorno" parent="." instance=ExtResource("2")]
 
+[node name="Zona1Entrada" parent="." instance=ExtResource("3")]
+
 [node name="Zona2Acantilados" parent="." instance=ExtResource("4")]
 
 [node name="Zona3Puente" parent="." instance=ExtResource("5")]
 
+[node name="Zona4Templo" parent="." instance=ExtResource("6")]
+
 [node name="Zona5Cascada" parent="." instance=ExtResource("7")]
+
+[node name="Zona6Observatorio" parent="." instance=ExtResource("8")]

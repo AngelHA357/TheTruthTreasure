@@ -32,11 +32,11 @@ func build():
 	# Valle
 	blk(Vector3(-70, -1, 50), Vector3(100, 0, -230), "grass")
 	# Montanas de fondo (lejos del camino)
-	box(Vector3(-28, 12, -110), Vector3(30, 24, 50), "rock", Vector3(0, 10, 4))
+	box(Vector3(-31, 12, -110), Vector3(30, 24, 50), "rock", Vector3(0, 10, 4))
 	box(Vector3(-36, 20, -160), Vector3(36, 40, 50), "rock", Vector3(5, -15, 0))
 	box(Vector3(45, 22, -205), Vector3(60, 44, 30), "rock", Vector3(-6, 8, 3))
 	box(Vector3(70, 14, -140), Vector3(30, 28, 70), "rock", Vector3(0, -12, -5))
-	box(Vector3(30, 5, -40), Vector3(24, 10, 40), "rock", Vector3(0, 25, 6))
+	box(Vector3(34, 5, -40), Vector3(24, 10, 40), "rock", Vector3(0, 25, 6))
 	box(Vector3(-24, 6, 10), Vector3(20, 12, 24), "rock", Vector3(0, -15, -4))
 	for p in [Vector3(14, 0, -10), Vector3(18, 0, -22), Vector3(-14, 0, -6), Vector3(16, 0, 2),
 			Vector3(12, 0, -64), Vector3(-15, 0, 18), Vector3(22, 0, -96)]:

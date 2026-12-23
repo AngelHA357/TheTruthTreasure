@@ -22,6 +22,17 @@ Personaje en tercera persona que corre, salta, se cuelga de bordes y trepa.
 Una persona de proporciones normales ("Male Base Mesh" de orange-juice-games, licencia CC0 1.0, dominio público), animada con un AnimationTree.
 Todas las animaciones (parado, caminar, correr, salto, caída, aterrizaje, colgarse, moverse de lado y subir) se generan con `tools/build_character.gd`. Detalles en `assets/characters/human/LICENSE.md` y `docs/movimiento.md`.
 
+### Nivel de prueba: la montaña
+Al presionar F5 se abre `levels/montana.tscn`: seis zonas conectadas en una montaña compacta y vertical. Cada zona es su propia escena (`levels/zona_N_*.tscn`) y se arma con código (`levels/level_kit.gd`); también se ve en el editor.
+1. **Entrada derrumbada:** escombros, muros bajos, piso con huecos, una losa caída para pasar por debajo y el borde de la terraza para agarrarte.
+2. **Acantilados:** cornisa estrecha rota, grieta para moverte colgado en ambos sentidos, soltarte a una plataforma baja y salientes separados.
+3. **Puente destruido:** tramos de madera con huecos, una plataforma chica, la viga de arriba para colgarte o caminar, y una roca segura si caes.
+4. **Templo interior:** muro con raíces, losa inclinada que resbala, columnas rotas, repisas para subir y un paso angosto.
+5. **Cascada:** rocas mojadas, caída larga a rocas irregulares, una poza y una cueva detrás del agua donde trepas hasta la meseta.
+6. **Observatorio:** columnas, una torre que recorres colgado por fuera, un salto largo y la sala del telescopio.
+
+Todavía no existen nadar, cuerdas, balanceo, deslizarse ni agacharse: la geometría ya está (agua, cuerdas, tablas colgando, pendientes, huecos bajos) y el nivel se completa con lo que hay. El patio de pruebas anterior sigue en `main.tscn`.
+
 ### Estructura
 - `player/player.tscn`: el personaje. `player.gd` conecta las piezas.
 - `player/states/`: máquina de estados (Idle, Move, Jump, Fall, Grab, Hang, Climb).
@@ -43,3 +54,5 @@ Todas las animaciones (parado, caminar, correr, salto, caída, aterrizaje, colga
 - **A / D:** moverse de lado mientras estás colgado
 - **S:** soltarse del borde
 - **Esc:** soltar el mouse
+- **1 a 6:** ir al inicio de cada zona del nivel
+- **R:** volver al último inicio por el que pasaste
