@@ -232,7 +232,7 @@ func _animate(d: float):
 	land_amount = move_toward(land_amount, 0.0, 3.0 * d)
 	if mode == "ground":
 		var speed: float = mv.speed
-		var frac: float = clamp(speed / mv.SPRINT, 0.0, 1.0)
+		var frac: float = clamp(speed / mv.RUN, 0.0, 1.0)
 		if speed > 0.15:
 			idle_t = 0.0
 			var cycle: float = lerp(1.35, 2.9, frac)

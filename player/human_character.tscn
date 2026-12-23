@@ -1,0 +1,92 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://player/human_character.gd" id="1_nogma"]
+[ext_resource type="PackedScene" path="res://assets/characters/human/male_base_mesh.glb" id="2_li872"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/human/human_colored_mesh.res" id="3_ypo5d"]
+[ext_resource type="Script" path="res://player/ik/legs_ik.gd" id="4_u12ow"]
+[ext_resource type="Script" path="res://player/ik/arms_ik.gd" id="5_70u70"]
+[ext_resource type="AnimationLibrary" path="res://player/animations/human_moves.tres" id="6_hhage"]
+[ext_resource type="AnimationNodeStateMachine" path="res://player/animations/human_tree.tres" id="7_j762j"]
+
+[node name="HumanCharacter" type="Node3D"]
+script = ExtResource("1_nogma")
+hang_down = 1.93
+hand_spread = 0.33
+walk_speed = 1.24138
+run_speed = 2.35714
+
+[node name="Model" parent="." instance=ExtResource("2_li872")]
+transform = Transform3D(-3.93373e-08, 0, 0.899933, 0, 0.899933, 0, -0.899933, 0, -3.93373e-08, 0, 0.897172, 0)
+
+[node name="mesh" parent="Model/metarig/Skeleton3D" index="0"]
+mesh = ExtResource("3_ypo5d")
+
+[node name="LegsIK" type="SkeletonModifier3D" parent="Model/metarig/Skeleton3D" index="1"]
+_import_path = NodePath("")
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("4_u12ow")
+pelvis = "spine"
+thigh = "thigh"
+shin = "shin"
+foot = "foot"
+
+[node name="ArmsIK" type="SkeletonModifier3D" parent="Model/metarig/Skeleton3D" index="2"]
+_import_path = NodePath("")
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("5_70u70")
+upper_l = "upper_arm.L"
+lower_l = "forearm.L"
+wrist_l = "hand.L"
+upper_r = "upper_arm.R"
+lower_r = "forearm.R"
+wrist_r = "hand.R"
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Model")
+libraries = {
+"moves": ExtResource("6_hhage")
+}
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+root_node = NodePath("../Model")
+tree_root = ExtResource("7_j762j")
+anim_player = NodePath("../AnimationPlayer")
+parameters/Air/Land/blend_amount = 0
+parameters/Air/Vertical/blend_position = 0
+parameters/Climb/Seek/seek_request = -1.0
+parameters/Hang/blend_position = Vector2(0, 0)
+parameters/Locomotion/Land/blend_amount = 0
+parameters/Locomotion/Pace/scale = 1.0
+parameters/Locomotion/Speed/blend_position = 0
+
+[editable path="Model"]

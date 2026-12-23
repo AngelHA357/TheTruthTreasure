@@ -1,24 +1,27 @@
 extends Node3D
-# Personaje con esqueleto (robot CC0 de Quaternius) animado por un AnimationTree.
+# Persona con esqueleto (modelo humano CC0) animada por un AnimationTree.
 # Solo muestra: lee el estado del jugador y le pasa parametros al arbol; nunca mueve al cuerpo.
-#   Locomotion: Idle / Walking / Running mezclados por rapidez (+ postura de aterrizaje)
+#   Locomotion: Idle / Walk / Run mezclados por rapidez (+ aterrizaje que dobla las rodillas)
 #   Air:        subida, punto alto y caida segun la velocidad vertical
 #   Hang:       colgado, balanceo de piernas y moverse de lado (BlendSpace2D)
 #   Climb:      subida del borde; el tiempo lo pone la logica (player.climb_t), no el reloj
-# La escena la genera tools/build_robot_character.gd.
+# La escena y las animaciones las genera tools/build_character.gd.
 
 const CLIMB_LENGTH := 1.35
 const WRIST_BELOW_EDGE := 0.06   # la muneca queda un poco abajo del borde y los dedos pasan por encima
-const MAX_PACE := 2.6     # mas rapido que esto la animacion se ve acelerada; los pies patinan un poco
+const WALK_POINT := 1.3   # posiciones de Walk y Run en el BlendSpace (las rapidez de juego)
+const RUN_POINT := 4.2
 
 # Los escribe el generador de la escena
 @export var hang_down := 2.1        # de las manos a los pies colgado, segun el largo de los brazos
 @export var hand_spread := 0.22     # distancia del centro a cada mano sobre el borde
-@export var walk_speed := 1.5       # rapidez (m/s) a la que los pies no patinan en Walking
-@export var run_speed := 4.0        # igual para Running
+@export var walk_speed := 1.5       # rapidez (m/s) a la que los pies no patinan en Walk (ciclo de 1 s)
+@export var run_speed := 4.0        # igual para Run
 
 var player: CharacterBody3D
 var land_amount := 0.0
+var land_peak := 0.0      # fuerza del ultimo aterrizaje (0 a 1, segun la altura de la caida)
+var land_t := 10.0        # tiempo desde que toco el suelo
 var roll := 0.0
 var current_state := ""
 @onready var tree: AnimationTree = $AnimationTree
@@ -33,8 +36,8 @@ var ground_w := 0.0
 func setup(p: CharacterBody3D):
 	player = p
 	playback = tree.get("parameters/playback")
-	p.movement.landed.connect(func(amount): land_amount = amount)
-	p.movement.jumped.connect(func(): land_amount = 0.0)
+	p.movement.landed.connect(_on_landed)
+	p.movement.jumped.connect(func(): land_t = 10.0)
 	legs_ik.exclude = [p.get_rid()]
 
 func update_visual(d: float):
@@ -46,18 +49,15 @@ func update_visual(d: float):
 			_go("Locomotion")
 			var spd: float = mv.speed
 			tree.set("parameters/Locomotion/Speed/blend_position", spd)
-			# Ritmo: por encima de caminar, la animacion se acelera para que los pies no patinen
-			var natural: float = walk_speed
-			if spd > walk_speed:
-				natural = lerp(walk_speed, run_speed, clamp((spd - walk_speed) / (run_speed - walk_speed), 0.0, 1.0))
-			var pace: float = max(spd, walk_speed) / natural if spd > 0.15 else 1.0
-			tree.set("parameters/Locomotion/Pace/scale", min(pace, MAX_PACE))
-			land_amount = move_toward(land_amount, 0.0, 3.0 * d)
-			tree.set("parameters/Locomotion/Land/blend_amount", land_amount)
+			# Ritmo: la animacion avanza a la rapidez real para que el pie apoyado no patine
+			var k: float = clamp((spd - WALK_POINT) / (RUN_POINT - WALK_POINT), 0.0, 1.0)
+			var natural: float = lerp(walk_speed, run_speed, k)
+			var pace: float = spd / natural if spd > WALK_POINT * 0.5 else lerp(0.6, WALK_POINT / walk_speed, spd / (WALK_POINT * 0.5))
+			tree.set("parameters/Locomotion/Pace/scale", pace)
 			target_roll = mv.lean
 		"air":
 			_go("Air")
-			tree.set("parameters/Air/blend_position", clamp(player.velocity.y / mv.JUMP, -1.0, 1.0))
+			tree.set("parameters/Air/Vertical/blend_position", clamp(player.velocity.y / mv.JUMP, -1.0, 1.0))
 		"hang":
 			_go("Hang")
 			var side: float = player.shimmy_dir
@@ -69,6 +69,7 @@ func update_visual(d: float):
 		"climb":
 			_go("Climb")
 			tree.set("parameters/Climb/Seek/seek_request", player.climb_t * CLIMB_LENGTH)
+	_update_landing(d)
 	roll = lerp(roll, target_roll, clamp(12.0 * d, 0.0, 1.0))
 	rotation = Vector3(0, player.facing, roll)
 	_update_ik(d, mode)
@@ -123,11 +124,11 @@ func _update_ik(d: float, mode: String):
 		if hit.is_empty():
 			brace_w = 0.0
 		else:
-			var spot: Vector3 = hit.position + wall_n * 0.07
-			legs_ik.target_l = spot - right * 0.16
-			legs_ik.target_r = spot + right * 0.16
-			legs_ik.pole_dir = up * 0.6 + wall_n * 0.4
-			legs_ik.pole_out = right * 0.8
+			var spot: Vector3 = hit.position + wall_n * 0.08
+			legs_ik.target_l = spot - right * 0.13
+			legs_ik.target_r = spot + right * 0.13
+			legs_ik.pole_dir = up * 0.5 - wall_n * 0.5
+			legs_ik.pole_out = right * 0.25
 	if brace_w > 0.01:
 		legs_ik.mode = legs_ik.Mode.TARGET
 		legs_ik.weight = brace_w
@@ -140,6 +141,24 @@ func _update_ik(d: float, mode: String):
 	else:
 		legs_ik.mode = legs_ik.Mode.OFF
 		legs_ik.weight = 0.0
+
+# Aterrizaje: baja rapido (0.08 s) y se levanta despacio; cuanto mas alta la caida, mas profundo y largo
+func _on_landed(amount: float):
+	land_peak = clamp(0.25 + amount * 0.9, 0.0, 1.0) if amount > 0.02 else 0.18
+	land_t = 0.0
+
+func _update_landing(d: float):
+	land_t += d
+	var down := 0.08
+	var up: float = 0.25 + 0.45 * land_peak
+	var w := 0.0
+	if land_t < down:
+		w = smoothstep(0.0, down, land_t)
+	elif land_t < down + up:
+		w = 1.0 - smoothstep(0.0, 1.0, (land_t - down) / up)
+	land_amount = land_peak * w
+	tree.set("parameters/Locomotion/Land/blend_amount", land_amount)
+	tree.set("parameters/Air/Land/blend_amount", 0.0)
 
 func _go(state: String):
 	if state != current_state:

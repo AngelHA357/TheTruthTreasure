@@ -39,7 +39,7 @@ player/player.tscn arma el personaje con nodos; player.gd solo conecta piezas y 
 - Animación: Blender + Mixamo para prototipar (Mixamo pide cuenta de Adobe). Ideal: Universal Animation
   Library de Quaternius (CC0). Cascadeur y AccuRIG más adelante, si hace falta.
 - Regenerar el personaje: `godot --headless --editor --quit` y luego
-  `godot --headless -s res://tools/build_robot_character.gd` (reescribe robot_character.tscn y las animaciones).
+  `godot --headless -s res://tools/build_character.gd` (reescribe human_character.tscn y las animaciones).
 
 ## Repos de referencia (estudiar, no instalar)
 - Godot Third Person Controller: base de locomoción, FSM, coyote/buffer, cámara.
@@ -49,6 +49,7 @@ player/player.tscn arma el personaje con nodos; player.gd solo conecta piezas y 
 
 ## Valores iniciales de prueba (ilustrativos, no de Tomb Raider)
 caminar 2.5 m/s, correr 5.5, sprint 7, aceleración 12 m/s², desaceleración 16 m/s², giro 8 rad/s.
+En uso (23 dic): caminar 1.3 m/s, correr 4.2 m/s, aceleración 9, frenado 14.
 Usar move_toward(); aceleración distinta por estado. Curva de control aéreo según tiempo desde el despegue.
 
 ## Detección de bordes (checklist)
@@ -70,44 +71,53 @@ conservar impulso al aterrizar corriendo.
 - Prueba automática: girando la cámara 360° junto a tres paredes, la cámara nunca quedó dentro de
   una pared ni con una pared entre ella y el personaje (antes: 223 cuadros malos de 519).
 
-## Personaje con esqueleto (paso 3, hecho)
-- Modelo: RobotExpressive de Quaternius (Tomás Laulhé), CC0 1.0, tomado del repo de three.js
-  (examples/models/gltf/RobotExpressive). Mixamo pide cuenta de Adobe; OpenGameArt y la tienda de Godot
-  no estaban al alcance desde la nube. La Universal Animation Library de Quaternius (CC0, más de 100
-  animaciones) sería mejor cuando se pueda bajar: probar a cambiarla más adelante.
-- El robot trae Idle, Walking y Running. JumpRise, Apex, Fall, Land, Hang, HangSwingFwd/Back,
-  ShimmyLeft/Right y ClimbUp se generan con tools/build_robot_character.gd a partir de las posturas del
-  personaje anterior (procedural_character.gd), convertidas a huesos del robot.
-- Cómo se convierte una postura: cada hueso mapeado gira en el espacio del personaje igual que la
-  articulación equivalente; brazos y piernas se alinean primero para que "ángulo 0" apunte hacia abajo.
-  Las piezas que en el modelo cuelgan de otro hueso (el torso de Body, los pies de Bone) se pegan al
-  hueso correcto (Torso_2, LowerLeg) para que no se separen.
-- El robot es un modelo de piezas rígidas con cabeza enorme: con los brazos rectos arriba las manos
-  quedan dentro de la cabeza, así que colgado abre los brazos (HANG_SPREAD = 0.5 rad) y las manos van
-  separadas 0.67 m del centro.
-- player/robot_character.tscn: Model (glb), AnimationPlayer (bibliotecas robot y moves) y AnimationTree:
-  máquina de estados Locomotion (BlendSpace1D por rapidez + TimeScale + Blend2 de aterrizaje),
-  Air (BlendSpace1D por velocidad vertical), Hang (BlendSpace2D: lado x balanceo), Climb (TimeSeek).
-- Climb no avanza con el reloj: robot_character.gd manda seek = climb_t * 1.35 cada cuadro, así la
-  animación sigue a la lógica y el colisionador nunca se desincroniza. No se usa root motion.
-- La profundidad al colgarse sale del modelo: player.hang_down = robot.hang_down (1.6 m, según el largo
-  de los brazos). El camino de la subida se escala con ese valor.
-- Velocidades naturales medidas: caminar 1.17 m/s, correr 1.5 m/s (piernas cortas). El ritmo de la
-  animación sube con la rapidez hasta 2.6x; más rápido los pies patinan un poco.
-- procedural_character.gd sigue en el proyecto como alternativa (y fuente de las posturas).
+## Estilo de movimiento que pide wacho (23 dic 2026)
+Referencia: Lara Croft en Tomb Raider 2013 a Shadow. Nada exagerado ni caricaturesco.
+- Personaje: una persona de proporciones normales (no un robot ni un muñeco).
+- Caminar (sin Shift): lento y relajado, brazos solo meciéndose a los lados, sin levantarlos.
+- Correr (Shift): codos un poco doblados y brazos un poco más arriba, como una carrera real.
+- Salto: brazos que suben extendidos y dan vueltas despacio, en círculos, de forma natural.
+- Aterrizaje: nada de caer tieso; las rodillas se doblan para amortiguar y los brazos se abren,
+  más fuerte cuanto más alta la caída.
+
+## Personaje humano (paso 3, rehecho el 23 dic 2026)
+- Modelo: "Male Base Mesh" de orange-juice-games, CC0 1.0, en el repo de GitHub BoQsc/Godot-Male-Base-Mesh
+  (también en la biblioteca de assets de Godot, probado en 4.3). Malla low poly con rig de Blender (metarig:
+  spine..spine.005, upper_arm/forearm/hand, thigh/shin/foot/toe), en pose A, sin animaciones ni textura.
+- Altura 1.75 m. Ropa por colores: tools/build_character.gd pinta cada vértice según el hueso que más lo
+  mueve (camiseta sin mangas, pantalón, botas, piel, pelo). Malla resultante: assets/characters/human/human_colored_mesh.res.
+- Todas las animaciones se generan en tools/build_character.gd y quedan en player/animations/human_moves.tres:
+  Idle, Walk, Run, JumpRise, Apex, Fall, Land, Hang, HangSwingFwd/Back, ShimmyLeft/Right, ClimbUp.
+- Caminar y correr con pies apoyados de verdad: para cada pie se define su camino (talón, pie plano,
+  rueda sobre la punta, vuelo) y una IK de dos huesos en el plano de la marcha da cadera y rodilla.
+  El punto del pie que toca el suelo retrocede a velocidad constante, así que no patina si la animación
+  avanza a la velocidad correcta: human_character.gd ajusta el ritmo (Pace) = rapidez / rapidez natural.
+  Rapidez natural con ciclo de 1 s: caminar 1.24 m/s, correr 2.36 m/s. Con 1.3 y 4.2 m/s eso da ciclos
+  de 0.95 s y 0.56 s.
+- Caminar: cadera baja cuando los dos pies tocan el suelo (péndulo), pelvis y pecho giran opuestos,
+  brazos casi rectos meciéndose ±0.2 rad. Correr: inclinado 0.1 rad, codos a ~1.35 rad, brazos ±0.55 rad.
+- Velocidades del juego cambiaron: caminar 1.3 m/s (antes trote 4.6), correr con Shift 4.2 m/s
+  (antes sprint 7.4). Con piernas de 0.81 m no se puede correr más rápido sin que los pies patinen o el
+  ritmo se vea acelerado.
+- Aire: JumpRise / Apex / Fall comparten una vuelta de brazos de 1.4 s (los brazos extendidos dibujan un
+  círculo alrededor de una dirección que baja de arriba-adelante a los lados al caer); el BlendSpace con
+  sync mezcla por velocidad vertical sin cortar la vuelta.
+- Aterrizaje: Blend2 con la postura Land (cadera 38 % más baja, torso adelante, brazos abiertos al frente).
+  Peso: sube en 0.08 s y baja en 0.25 + 0.45 × fuerza s; fuerza = 0.25 + 0.9 × (caída) según la rapidez al caer.
+- Colgado: brazos abiertos 0.32 rad, manos a ±0.33 m; hang_down = 1.93 m (casi el 2.1 del principio).
+- El robot (RobotExpressive, CC0) se quitó del proyecto; queda en la historia de git.
 
 ## IK (paso 4, hecho)
 - Godot 4.3 no tiene IKModifier3D/TwoBoneIK3D (llegan en versiones nuevas). Sí tiene SkeletonModifier3D
   (desde 4.3): un nodo hijo del Skeleton3D que corre después del AnimationTree. SkeletonIK3D existe pero
   está marcado como obsoleto, así que se usa un solucionador propio de dos huesos (player/ik/two_bone.gd).
-- ArmsIK (player/ik/arms_ik.gd): lleva cada muñeca a 6 cm bajo el borde, a ±0.6 m del centro, con los
+- ArmsIK (player/ik/arms_ik.gd): lleva cada muñeca a 6 cm bajo el borde, a ±0.33 m del centro, con los
   codos hacia afuera y atrás. Peso: el avance del agarre al colgarse; en la subida se suelta entre
   t = 0.60 y 0.74, como antes. Moverse de lado: mano sobre mano (una se adelanta y se levanta).
 - LegsIK (player/ik/legs_ik.gd): en el suelo cada pie busca el suelo debajo (hasta 35 cm arriba o abajo)
   y la cadera baja si un pie tiene que llegar más abajo; en suelo plano no cambia nada. Colgado y al
   empezar a subir, los pies se apoyan en la pared si hay pared (se sueltan al balancearse).
-  Los pies del robot no son hijos de la pierna: después de la IK se pegan al tobillo con el ángulo
-  que traía la animación.
+  El pie conserva la orientación que traía de la animación (no se tuerce al doblar la rodilla).
 - Pruebas: colgado, las muñecas quedan a 0 a 6 cm del objetivo (moverse de lado mueve el objetivo);
   en un escalón de 20 cm un pie queda en el suelo y el otro arriba, con la cadera 20 cm más abajo.
 - Para leer poses en pruebas: los modificadores corren al final del cuadro, así que la pose que se lee
@@ -116,7 +126,7 @@ conservar impulso al aterrizar corriendo.
 ## Plan (orden)
 1. Partir player.gd en FSM + sensores + controlador de movimiento, sin cambiar cómo se siente (hecho).
 2. Cámara con SpringArm3D (hecho).
-3. Modelo con esqueleto + animaciones + AnimationTree (hecho, con el robot CC0).
+3. Modelo con esqueleto + animaciones + AnimationTree (hecho; ahora persona CC0 con animaciones propias).
 4. IK de manos y pies en bordes y terreno (hecho).
 5. Mecánicas contextuales (vault, mantle, shimmy en esquinas, salto entre bordes).
 6. Motion matching, cuando la versión de Godot lo permita.

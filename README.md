@@ -6,8 +6,9 @@ A game
 Personaje en tercera persona que corre, salta, se cuelga de bordes y trepa.
 
 ### Movimiento
+- Camina despacio y relajado; con Shift corre con los codos doblados.
 - Acelera y frena con inercia, gira en arco y pivota si das media vuelta corriendo.
-- Salto con peso: cae más rápido de lo que sube, aterriza flexionando las rodillas.
+- Salto con peso: cae más rápido de lo que sube. En el aire los brazos suben extendidos y giran despacio; al aterrizar dobla las rodillas y abre los brazos, más cuanto más alta la caída.
 - Puedes saltar un instante después de salirte de una orilla, y el Espacio se recuerda si lo presionas justo antes de tocar el suelo.
 - Bordes: se agarra en el aire, queda colgado con las manos sobre el borde y, al presionar Espacio, sube con una animación completa (apoya los pies, se jala, pasa el torso, sube la rodilla y se pone de pie).
 
@@ -15,8 +16,8 @@ Personaje en tercera persona que corre, salta, se cuelga de bordes y trepa.
 - La cámara no atraviesa paredes: se acerca al personaje si algo se interpone y vuelve despacio.
 
 ### Personaje
-Robot con esqueleto ("RobotExpressive" de Quaternius, licencia CC0 1.0, dominio público), animado con un AnimationTree.
-Caminar, trotar y estar parado vienen del modelo; salto, caída, aterrizaje, colgarse, moverse de lado y subir se generan con `tools/build_robot_character.gd`. Detalles en `assets/characters/robot/LICENSE.md` y `docs/movimiento.md`.
+Una persona de proporciones normales ("Male Base Mesh" de orange-juice-games, licencia CC0 1.0, dominio público), animada con un AnimationTree.
+Todas las animaciones (parado, caminar, correr, salto, caída, aterrizaje, colgarse, moverse de lado y subir) se generan con `tools/build_character.gd`. Detalles en `assets/characters/human/LICENSE.md` y `docs/movimiento.md`.
 
 ### Estructura
 - `player/player.tscn`: el personaje. `player.gd` conecta las piezas.
@@ -24,7 +25,7 @@ Caminar, trotar y estar parado vienen del modelo; salto, caída, aterrizaje, col
 - `player/environment_detector.gd`: sensores de suelo, pared y bordes.
 - `player/movement_controller.gd`: velocidad, giros, gravedad y salto.
 - `player/camera_rig.gd`: cámara con SpringArm3D que no atraviesa paredes.
-- `player/robot_character.tscn`: modelo, AnimationTree e IK.
+- `player/human_character.tscn`: modelo, AnimationTree e IK.
 
 ### Cómo abrirlo
 1. Instala Godot 4.3 o más nuevo.
@@ -32,7 +33,7 @@ Caminar, trotar y estar parado vienen del modelo; salto, caída, aterrizaje, col
 3. Abre el proyecto y presiona **F5** para jugar.
 
 ### Controles
-- **WASD:** moverse
+- **WASD:** caminar
 - **Shift:** correr
 - **Mouse:** mover la cámara
 - **Espacio:** saltar / trepar

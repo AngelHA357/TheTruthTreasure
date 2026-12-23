@@ -5,8 +5,8 @@ extends Node
 # el personaje acelera, frena y gira en arco en vez de cambiar de velocidad al instante.
 
 # --- Locomocion ---
-const JOG := 4.6            # trote normal
-const SPRINT := 7.4         # con Shift
+const WALK := 1.3           # caminar relajado (sin Shift)
+const RUN := 4.2            # correr, con Shift
 const ACCEL := 9.0          # m/s^2 al arrancar
 const DECEL := 14.0         # m/s^2 al frenar
 const TURN_SLOW := 11.0     # rad/s de giro parado o lento
@@ -43,14 +43,14 @@ func tick(d: float):
 func ground_step(d: float, dir: Vector3, sprint: bool):
 	var want := 0.0
 	if dir.length() > 0.1:
-		want = (SPRINT if sprint else JOG) * dir.length()
+		want = (RUN if sprint else WALK) * dir.length()
 		var target_yaw := atan2(-dir.x, -dir.z)
 		var diff := wrapf(target_yaw - body.facing, -PI, PI)
 		# Giro brusco a toda carrera: frena y pivota sobre un pie
-		if absf(diff) > 2.4 and speed > 3.5 and pivot_t <= 0.0:
+		if absf(diff) > 2.4 and speed > 3.0 and pivot_t <= 0.0:
 			pivot_t = 0.22
 			speed *= 0.35
-		var frac: float = clamp(speed / SPRINT, 0.0, 1.0)
+		var frac: float = clamp(speed / RUN, 0.0, 1.0)
 		var rate: float = lerp(TURN_SLOW, TURN_FAST, frac)
 		if pivot_t > 0.0:
 			rate = 18.0
@@ -112,4 +112,4 @@ func stop():
 	fall_speed = 0.0
 
 func _update_lean(d: float):
-	lean = lerp(lean, clamp(-turn_rate * clamp(speed / SPRINT, 0.0, 1.0) * 0.05, -0.25, 0.25), clamp(8.0 * d, 0.0, 1.0))
+	lean = lerp(lean, clamp(-turn_rate * clamp(speed / RUN, 0.0, 1.0) * 0.05, -0.25, 0.25), clamp(8.0 * d, 0.0, 1.0))

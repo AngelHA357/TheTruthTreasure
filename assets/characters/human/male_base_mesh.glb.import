@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://coyra1vkm12d8"
-path="res://.godot/imported/RobotExpressive.glb-55f293e5eda29bc3c1cc91e8f30c0389.scn"
+uid="uid://ck6vqoqksuusj"
+path="res://.godot/imported/male_base_mesh.glb-dde4b5b08e7fdaf387fa8fc3284b40fc.scn"
 
 [deps]
 
-source_file="res://assets/characters/robot/RobotExpressive.glb"
-dest_files=["res://.godot/imported/RobotExpressive.glb-55f293e5eda29bc3c1cc91e8f30c0389.scn"]
+source_file="res://assets/characters/human/male_base_mesh.glb"
+dest_files=["res://.godot/imported/male_base_mesh.glb-dde4b5b08e7fdaf387fa8fc3284b40fc.scn"]
 
 [params]
 
@@ -18,7 +18,7 @@ nodes/root_name=""
 nodes/apply_root_scale=true
 nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
-meshes/ensure_tangents=false
+meshes/ensure_tangents=true
 meshes/generate_lods=true
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
