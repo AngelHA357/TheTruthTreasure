@@ -6,7 +6,7 @@ A game
 Personaje en tercera persona que corre, salta, se cuelga de bordes y trepa.
 
 ### Movimiento
-- Camina despacio y relajado; con Shift corre con los codos doblados.
+- Camina con peso real: el talón toca primero, la pierna de apoyo queda casi extendida, el pie pasa cerca del suelo y no patina; la pelvis gira e inclina un poco, el torso gira al revés y los brazos se mecen al revés que las piernas. Con Shift corre con los codos doblados.
 - Acelera y frena con inercia, gira en arco y pivota si das media vuelta corriendo.
 - Salto en cuatro fases: se prepara un instante (rodillas y brazos atrás), despega extendiendo cadera, rodilla y tobillo, en el aire toma una postura distinta si el salto es largo o vertical, y se prepara para aterrizar al acercarse al suelo. Cae más rápido de lo que sube.
 - Colgado: respira y se acomoda aunque esté quieto. De lado (A/D) primero pasa el peso, una mano va a un punto nuevo del borde y la otra la sigue; el torso, la pelvis y las piernas van detrás con retraso.

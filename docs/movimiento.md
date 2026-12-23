@@ -74,7 +74,7 @@ conservar impulso al aterrizar corriendo.
 ## Estilo de movimiento que pide wacho (23 dic 2026)
 Referencia: Lara Croft en Tomb Raider 2013 a Shadow. Nada exagerado ni caricaturesco.
 - Personaje: una persona de proporciones normales (no un robot ni un muñeco).
-- Caminar (sin Shift): lento y relajado, brazos solo meciéndose a los lados, sin levantarlos.
+- Caminar (sin Shift): ver "Guía de la caminata" (23 dic); reemplaza "lento y relajado, brazos solo meciéndose".
 - Correr (Shift): codos un poco doblados y brazos un poco más arriba, como una carrera real.
 - Salto: ver "Guía del salto" (23 dic); reemplaza la idea de brazos girando en círculos.
 - Aterrizaje: ver "Guía del aterrizaje" (23 dic); reemplaza la idea de rodillas dobladas y brazos abiertos.
@@ -378,6 +378,75 @@ aleatorios: mejor pequeñas oscilaciones controladas, interpolaciones y retrasos
 - Caída libre (23 dic, después de "Movimiento secundario e inercia"): el torso conduce con oscilaciones
   controladas y lo siguen los brazos (0.10 s después), la pelvis (0.12 s) y las piernas (0.25 s).
 
+## Guía de la caminata (la escribió wacho el 23 dic 2026; es la referencia para caminar)
+Problema que vio: en la caminata anterior las rodillas se veían demasiado adelantadas. No corregirlo solo bajando
+la elevación de las piernas: revisar el ángulo de flexión de la cadera, la flexión de rodilla en el balanceo, la
+trayectoria del pie, la posición de la pelvis y la duración del apoyo. Muchas veces el problema es que la pierna
+completa se desplaza demasiado hacia delante.
+
+### A. Piernas
+Ciclo alternado: mientras una pierna avanza, la otra da estabilidad y empuja el cuerpo hacia delante.
+- Fase 1. Contacto inicial (heel strike): la pierna va hacia delante desde la cadera; rodilla un poco flexionada,
+  sin bloquearse; la parte delantera de la pierna no se eleva exageradamente; pequeña dorsiflexión del tobillo;
+  el talón toca primero y la punta queda unos centímetros arriba. El muslo avanza de forma moderada: la rodilla
+  no debe ser lo primero que avanza de forma exagerada.
+- Fase 2. Transferencia del peso (loading response): el pie apoya poco a poco toda su superficie; la rodilla se
+  flexiona un poco para absorber el peso (pequeña amortiguación natural, no rígida); la cadera empieza a pasar
+  sobre la pierna de apoyo; el tobillo deja avanzar la tibia sobre el pie; la otra pierna sigue avanzando.
+- Fase 3. Apoyo medio (midstance), fundamental: el peso está sobre una pierna, relativamente extendida pero sin
+  bloquear la rodilla; el tobillo deja que el cuerpo avance sobre el pie; la pelvis pasa por encima de la pierna
+  de apoyo; la otra pierna empieza a despegarse. El cuerpo avanza; no solo alterna las piernas en el mismo lugar.
+- Fase 4. Impulso (toe-off): el talón se eleva, el tobillo hace flexión plantar, el peso pasa a la parte delantera
+  del pie, la rodilla empieza a flexionarse, la pierna se separa del suelo y la cadera inicia la siguiente
+  zancada. Salida suave: que no parezca que salta un poco en cada paso.
+- Fase 5. Balanceo (swing), la que más hay que cuidar para las rodillas: la pierna avanza por flexión de cadera;
+  la rodilla se flexiona moderadamente para que el pie pase cerca del suelo; el pie queda relativamente próximo
+  al suelo; al avanzar la rodilla se extiende poco a poco; el tobillo recupera la dorsiflexión para el siguiente
+  contacto. La rodilla no debe elevarse demasiado: el movimiento viene sobre todo de la pierna desde la cadera.
+
+### B. Pelvis y cadera
+No queda fija: pequeña rotación horizontal en cada paso (cuando una pierna avanza, la pelvis rota hacia ese
+mismo lado); pequeña inclinación lateral según la pierna que soporta el peso; sube y baja un poco durante el
+ciclo; avanza acompañando el movimiento. Sutil: sin caderas que se balancean exageradamente.
+
+### C. Torso y espalda
+Mucho más discreto que las piernas: relativamente erguido, ligera inclinación hacia delante, pequeña rotación
+contraria a la pelvis, pecho abierto, hombros que acompañan un poco la rotación, la espalda absorbe pequeñas
+variaciones. Ni pieza rígida ni rotación excesiva: la parte de arriba estabiliza el movimiento de las piernas.
+
+### D. Brazos y hombros
+Alternados con las piernas (pierna derecha adelante, brazo izquierdo adelante, y al revés); se balancean desde
+los hombros; codos un poco flexionados; manos relajadas; los hombros van un poco al revés que la pelvis. Sin
+movimiento demasiado amplio, pero tampoco pegados al cuerpo: libres y acompañando el desplazamiento.
+
+### E. Cabeza y cuello
+Relativamente estable; el cuello acompaña un poco las rotaciones del torso; mirada al frente; pequeñas
+variaciones verticales por el desplazamiento, sin oscilar exageradamente arriba y abajo.
+
+### F. Cómo debe sentirse
+Que tenga peso real. Evitar: rodillas que se elevan demasiado, pasos demasiado largos, piernas que se extienden
+del todo al avanzar, pies que atraviesan el suelo, caderas rígidas, torso inmóvil, brazos simétricos, movimiento
+vertical exagerado y pies que se deslizan durante el apoyo.
+
+### Cómo está hecha la caminata (23 dic)
+- Por qué las rodillas se veían adelantadas: la cadera iba 2 a 10 cm más baja todo el ciclo (rodillas siempre
+  dobladas), el paso era de 0.72 m y el pie en el aire avanzaba desde el principio del balanceo.
+- Ahora (tools/build_character.gd, _walk_pose): paso de 0.68 m y apoyo del 62 % del ciclo. La cadera baja solo
+  lo necesario para que la pierna de apoyo llegue al suelo sin bloquear la rodilla (mínimo 0.09 rad de flexión):
+  sube en el apoyo medio y baja al apoyar los dos pies (unos 4–5 cm), más 1.2 cm de amortiguación al tocar con
+  el talón. Balanceo: primero se dobla la rodilla con el pie atrás, después avanza el pie y la rodilla se
+  extiende; al final el pie frena y retrocede a la rapidez del suelo (curva de Hermite) para que el talón toque
+  sin deslizarse. El pie pasa a ~4.5 cm del suelo. Impulso: talón sube hasta 0.5 rad (antes 0.65).
+- Pelvis: gira 0.06 rad hacia la pierna que avanza y se inclina 0.03 rad (baja el lado de la pierna en el aire);
+  las piernas no giran con la pelvis (compensación en thy/thz), si no el pie apoyado se corre de lado.
+- Torso: erguido con 0.04 rad adelante, gira al revés que la pelvis 0.09 rad un 3 % del ciclo después; la
+  espalda absorbe el sube y baja. Cabeza: compensa casi todo el giro y la inclinación.
+- Brazos: al revés que las piernas, 5 % del ciclo después, desde el hombro, ±0.20 rad el izquierdo y ±0.24 el
+  derecho, codos 0.20–0.40 rad, un poco separados del cuerpo.
+- Rapidez sin patinar: walk_speed = rapidez medida en la animación (1.055 m/s con ciclo de 1 s).
+  Prueba de pies (harness FOOTTEST): el punto apoyado se mueve 0.08 m/s de mediana y 0.10 m/s el 90 % (antes
+  0.15–0.22 y 0.32); lo que queda viene de medir en el hueso y no en el punto exacto de contacto.
+
 ## Personaje humano (paso 3, rehecho el 23 dic 2026)
 - Modelo: "Male Base Mesh" de orange-juice-games, CC0 1.0, en el repo de GitHub BoQsc/Godot-Male-Base-Mesh
   (también en la biblioteca de assets de Godot, probado en 4.3). Malla low poly con rig de Blender (metarig:
@@ -390,10 +459,9 @@ aleatorios: mejor pequeñas oscilaciones controladas, interpolaciones y retrasos
   rueda sobre la punta, vuelo) y una IK de dos huesos en el plano de la marcha da cadera y rodilla.
   El punto del pie que toca el suelo retrocede a velocidad constante, así que no patina si la animación
   avanza a la velocidad correcta: human_character.gd ajusta el ritmo (Pace) = rapidez / rapidez natural.
-  Rapidez natural con ciclo de 1 s: caminar 1.24 m/s, correr 2.36 m/s. Con 1.3 y 4.2 m/s eso da ciclos
-  de 0.95 s y 0.56 s.
-- Caminar: cadera baja cuando los dos pies tocan el suelo (péndulo), pelvis y pecho giran opuestos,
-  brazos casi rectos meciéndose ±0.2 rad. Correr: inclinado 0.1 rad, codos a ~1.35 rad, brazos ±0.55 rad.
+  Rapidez natural con ciclo de 1 s: caminar 1.055 m/s (medida en la animación), correr 2.36 m/s. Con 1.3 y
+  4.2 m/s eso da ciclos de 0.81 s y 0.56 s.
+- Caminar: ver "Cómo está hecha la caminata". Correr: inclinado 0.1 rad, codos a ~1.35 rad, brazos ±0.55 rad.
 - Velocidades del juego cambiaron: caminar 1.3 m/s (antes trote 4.6), correr con Shift 4.2 m/s
   (antes sprint 7.4). Con piernas de 0.81 m no se puede correr más rápido sin que los pies patinen o el
   ritmo se vea acelerado.

@@ -1,25 +1,25 @@
 [gd_scene load_steps=8 format=3]
 
-[ext_resource type="Script" path="res://player/human_character.gd" id="1_of6g2"]
-[ext_resource type="PackedScene" path="res://assets/characters/human/male_base_mesh.glb" id="2_mnxso"]
-[ext_resource type="ArrayMesh" path="res://assets/characters/human/human_colored_mesh.res" id="3_owja4"]
-[ext_resource type="Script" path="res://player/ik/legs_ik.gd" id="4_0b18j"]
-[ext_resource type="Script" path="res://player/ik/arms_ik.gd" id="5_voosg"]
-[ext_resource type="AnimationLibrary" path="res://player/animations/human_moves.tres" id="6_bvbay"]
-[ext_resource type="AnimationNodeStateMachine" path="res://player/animations/human_tree.tres" id="7_xfejq"]
+[ext_resource type="Script" path="res://player/human_character.gd" id="1_o2sur"]
+[ext_resource type="PackedScene" path="res://assets/characters/human/male_base_mesh.glb" id="2_7qbew"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/human/human_colored_mesh.res" id="3_ju400"]
+[ext_resource type="Script" path="res://player/ik/legs_ik.gd" id="4_tkydu"]
+[ext_resource type="Script" path="res://player/ik/arms_ik.gd" id="5_lrvt5"]
+[ext_resource type="AnimationLibrary" path="res://player/animations/human_moves.tres" id="6_8fucl"]
+[ext_resource type="AnimationNodeStateMachine" path="res://player/animations/human_tree.tres" id="7_7nbr4"]
 
 [node name="HumanCharacter" type="Node3D"]
-script = ExtResource("1_of6g2")
+script = ExtResource("1_o2sur")
 hang_down = 1.93
 hand_spread = 0.33
-walk_speed = 1.24138
+walk_speed = 1.055
 run_speed = 2.35714
 
-[node name="Model" parent="." instance=ExtResource("2_mnxso")]
+[node name="Model" parent="." instance=ExtResource("2_7qbew")]
 transform = Transform3D(-3.93373e-08, 0, 0.899933, 0, 0.899933, 0, -0.899933, 0, -3.93373e-08, 0, 0.897172, 0)
 
 [node name="mesh" parent="Model/metarig/Skeleton3D" index="0"]
-mesh = ExtResource("3_owja4")
+mesh = ExtResource("3_ju400")
 
 [node name="LegsIK" type="SkeletonModifier3D" parent="Model/metarig/Skeleton3D" index="1"]
 _import_path = NodePath("")
@@ -39,7 +39,7 @@ visible = true
 visibility_parent = NodePath("")
 active = true
 influence = 1.0
-script = ExtResource("4_0b18j")
+script = ExtResource("4_tkydu")
 pelvis = "spine"
 thigh = "thigh"
 shin = "shin"
@@ -63,7 +63,7 @@ visible = true
 visibility_parent = NodePath("")
 active = true
 influence = 1.0
-script = ExtResource("5_voosg")
+script = ExtResource("5_lrvt5")
 upper_l = "upper_arm.L"
 lower_l = "forearm.L"
 wrist_l = "hand.L"
@@ -74,12 +74,12 @@ wrist_r = "hand.R"
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 root_node = NodePath("../Model")
 libraries = {
-"moves": ExtResource("6_bvbay")
+"moves": ExtResource("6_8fucl")
 }
 
 [node name="AnimationTree" type="AnimationTree" parent="."]
 root_node = NodePath("../Model")
-tree_root = ExtResource("7_xfejq")
+tree_root = ExtResource("7_7nbr4")
 anim_player = NodePath("../AnimationPlayer")
 parameters/Air/PreLand/blend_amount = 0
 parameters/Air/Style/blend_position = 0

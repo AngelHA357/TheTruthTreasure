@@ -106,7 +106,7 @@ func _initialize():
 
 	var lib := AnimationLibrary.new()
 	lib.add_animation("Idle", _clip(4.0, 60, func(p): return _idle_pose(p), true))
-	lib.add_animation("Walk", _clip(1.0, 30, func(p): return _gait_pose(p, false), true))
+	lib.add_animation("Walk", _clip(1.0, 40, func(p): return _walk_pose(p), true))
 	lib.add_animation("Run", _clip(1.0, 30, func(p): return _gait_pose(p, true), true))
 	lib.add_animation("JumpPrep", _clip(1.0, 1, func(_p): return _prep_pose(), true))
 	lib.add_animation("Takeoff", _clip(TAKEOFF_TIME, 12, func(p): return _takeoff_pose(p), false))
@@ -123,7 +123,8 @@ func _initialize():
 		var ln: float = hv[2]
 		lib.add_animation(hv[0], _clip(HANG_CYCLE, 72, func(p): return _hang_pose(p, sw, ln), true))
 	lib.add_animation("ClimbUp", _clip(1.35, 40, func(p): return _climb_pose(p), false))
-	var speeds := {"Walk": _gait_speed(false), "Run": _gait_speed(true)}
+	# Caminar usa la rapidez medida en la animacion (el talon y la punta giran, asi que difiere un poco de la formula)
+	var speeds := {"Walk": snappedf(_natural_speed(lib.get_animation("Walk")), 0.001), "Run": _gait_speed(true)}
 	print("velocidades naturales (ciclo de 1 s): ", speeds, " medidas: ", _natural_speed(lib.get_animation("Walk")), " ", _natural_speed(lib.get_animation("Run")))
 	ResourceSaver.save(lib, "res://player/animations/human_moves.tres")
 
@@ -450,7 +451,7 @@ func _idle_pose(ph: float) -> Dictionary:
 # Durante el apoyo el punto del pie que toca el suelo retrocede a velocidad constante (no patina):
 # primero el talon (punta arriba), luego el pie plano, y al final rueda sobre la punta (talon arriba).
 const GAIT := {
-	"walk": {"stance": 0.58, "reach": 0.36, "lift": 0.07, "drop": 0.06, "bob": 0.04, "heel": 0.22, "roll": 0.65},
+	"walk": {"stance": 0.62, "reach": 0.34, "lift": 0.045, "drop": 0.0, "bob": 0.0, "heel": 0.20, "roll": 0.50},
 	"run": {"stance": 0.28, "reach": 0.33, "lift": 0.32, "drop": 0.07, "bob": 0.03, "heel": 0.12, "roll": 0.75},
 }
 
@@ -533,6 +534,117 @@ func _gait_pose(ph: float, run: bool) -> Dictionary:
 		p.el_r = 0.18 + 0.12 * max(arm, 0.0)
 		p.shz_l = 0.12
 		p.shz_r = 0.12
+	return p
+
+# ---------------- Caminata (guia de wacho del 23 dic) ----------------
+# ph = fase 0-1; el pie izquierdo toca el suelo con el talon en ph = 0 y el derecho en 0.5.
+# Lo que hacia que las rodillas se vieran adelantadas: la cadera iba 2 a 10 cm mas baja todo el ciclo (rodillas
+# siempre dobladas), el paso era largo (0.72 m) y el pie en el aire avanzaba desde el principio del balanceo.
+# Ahora: paso de 0.68 m con mas tiempo de apoyo; la cadera solo baja lo que haga falta para que la pierna de apoyo llegue al suelo sin
+# bloquear la rodilla (asi sube en el apoyo medio y baja al apoyar los dos pies), mas una pequena amortiguacion
+# al tocar con el talon; en el balanceo primero se dobla la rodilla con el pie atras, despues avanza el pie y la
+# rodilla se extiende; el pie pasa a ~4 cm del suelo.
+const WALK_KNEE_MIN := 0.09      # flexion minima de la rodilla de apoyo (rad): nunca bloqueada
+const WALK_ARM_LAG := 0.05       # los brazos van un poco detras de las piernas (fraccion del ciclo)
+const WALK_TORSO_LAG := 0.03     # el torso va un poco detras de la pelvis
+
+# Tobillo de una pierna en la fase q (0 = contacto del talon): [posicion (adelante, altura), angulo del pie, apoyo]
+func _walk_ankle(q: float) -> Array:
+	var g: Dictionary = GAIT["walk"]
+	var stance: float = g.stance
+	if q < stance:
+		var st := _stance_ankle(g, q / stance)
+		return [st[0], st[1], true]
+	var u := (q - stance) / (1.0 - stance)
+	var from: Array = _stance_ankle(g, 1.0)
+	var to: Array = _stance_ankle(g, 0.0)
+	# Adelante: empieza despacio (la rodilla se dobla con el pie todavia atras) y al final frena y retrocede un
+	# poco, a la rapidez del suelo, para que el talon toque sin deslizarse (curva de Hermite con esas pendientes)
+	var m: float = -2.0 * g.reach * (1.0 - stance) / stance
+	var u2 := u * u
+	var u3 := u2 * u
+	var pos: Vector2 = from[0].lerp(to[0], -2.0 * u3 + 3.0 * u2)
+	pos.x += (u3 - 2.0 * u2 + u) * m + (u3 - u2) * m
+	# Altura: el pie sube poco y pronto (despega la punta) y baja suave hasta el talon
+	pos.y += g.lift * pow(sin(PI * pow(u, 0.8)), 1.3)
+	# Pie: de la flexion plantar del impulso a plano a mitad del balanceo y a punta arriba para el contacto
+	var a: float
+	if u < 0.45:
+		a = lerp(float(from[1]), 0.0, smoothstep(0.0, 0.45, u))
+	else:
+		a = lerp(0.0, float(to[1]), smoothstep(0.55, 1.0, u))
+	return [pos, a, false]
+
+# Cuanto tiene que bajar la cadera para que la pierna de apoyo llegue a su tobillo sin bloquear la rodilla
+func _walk_need_drop(ph: float) -> float:
+	var dmax := sqrt(L1 * L1 + L2 * L2 + 2.0 * L1 * L2 * cos(WALK_KNEE_MIN))
+	var need := 0.0
+	for off in [0.0, 0.5]:
+		var w := _walk_ankle(fposmod(ph + off, 1.0))
+		if w[2]:
+			var f: float = w[0].x
+			var y: float = w[0].y
+			need = maxf(need, hip_h - y - sqrt(maxf(dmax * dmax - f * f, 0.0)))
+	return need
+
+func _walk_drop(ph: float) -> float:
+	# max en una ventana (que siempre alcance) y despues promedio (que sea suave): sube y baja sin saltos
+	var acc := 0.0
+	for i in 7:
+		var c := ph + (i - 3) * 0.015
+		var m := 0.0
+		for j in 7:
+			m = maxf(m, _walk_need_drop(c + (j - 3) * 0.015))
+		acc += m
+	var drop := acc / 7.0
+	# Amortiguacion al apoyar el talon (fase 2): la rodilla se dobla un poco y la cadera baja 1.2 cm
+	var stance: float = GAIT["walk"].stance
+	for off in [0.0, 0.5]:
+		var q := fposmod(ph + off, 1.0)
+		if q < stance * 0.35:
+			drop += 0.012 * sin(PI * q / (stance * 0.35))
+	return drop + 0.004
+
+func _walk_pose(ph: float) -> Dictionary:
+	var p: Dictionary = REST.duplicate()
+	var drop := _walk_drop(ph)
+	# Torso erguido con una ligera inclinacion adelante; la espalda absorbe el sube y baja (dos veces por ciclo)
+	p.hips_x = 0.0
+	p.spine_x = -0.04 + 0.012 * cos(2.0 * TAU * (ph - 0.08))
+	for side in ["l", "r"]:
+		var w := _walk_ankle(fposmod(ph + (0.0 if side == "l" else 0.5), 1.0))
+		_set_leg(p, side, w[0].x, w[0].y, drop, w[1])
+	# Pelvis: gira hacia la pierna que avanza (izquierda adelante en ph = 0) y se inclina: baja el lado de la
+	# pierna en el aire. Sutil.
+	var sw := cos(TAU * ph)
+	p.hips_twist = -0.06 * sw
+	p.hips_roll = -0.03 * sin(TAU * (ph - 0.05))
+	# Las piernas no giran con la pelvis (si no, el pie apoyado se correria de lado y patinaria)
+	p.thy_l = -p.hips_twist
+	p.thy_r = p.hips_twist
+	p.thz_l = p.hips_roll
+	p.thz_r = -p.hips_roll
+	# Torso: gira al reves que la pelvis, un poco despues
+	var swt := cos(TAU * (ph - WALK_TORSO_LAG))
+	p.spine_y = 0.09 * swt
+	p.spine_z = 0.012 * sin(TAU * (ph - 0.05 - WALK_TORSO_LAG))
+	# Cabeza estable: compensa casi todo el giro y la inclinacion, mira al frente
+	_gaze(p)
+	p.head_y = -0.85 * (p.hips_twist + p.spine_y)
+	p.head_z = -0.8 * (p.hips_roll + p.spine_z)
+	# Brazos: al reves que las piernas, desde el hombro, con codos un poco doblados y no simetricos
+	var arm := cos(TAU * (ph - WALK_ARM_LAG))
+	p.sh_l = 0.03 - 0.20 * arm
+	p.sh_r = 0.05 + 0.24 * arm
+	p.el_l = 0.20 + 0.14 * maxf(-arm, 0.0)
+	p.el_r = 0.24 + 0.16 * maxf(arm, 0.0)
+	p.shz_l = 0.13 + 0.015 * maxf(arm, 0.0)
+	p.shz_r = 0.15 + 0.015 * maxf(-arm, 0.0)
+	p.wr_l = 0.06 * cos(TAU * (ph - WALK_ARM_LAG - 0.06))
+	p.wr_r = -0.06 * cos(TAU * (ph - WALK_ARM_LAG - 0.06))
+	# Hombros: suben un poco el del lado de la pierna de apoyo (al reves que la pelvis)
+	p.sl_l = 0.01 + 0.012 * sin(TAU * (ph - 0.05))
+	p.sl_r = 0.01 - 0.012 * sin(TAU * (ph - 0.05))
 	return p
 
 # ---------------- Salto (guia de wacho del 23 dic, fases A a D) ----------------
