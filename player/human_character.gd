@@ -9,6 +9,7 @@ extends Node3D
 
 const CLIMB_LENGTH := 1.35
 const WRIST_BELOW_EDGE := 0.06   # la muneca queda un poco abajo del borde y los dedos pasan por encima
+const TAKEOFF_TIME := 0.16      # despegue (fase B); igual que en tools/build_character.gd
 const WALK_POINT := 1.3   # posiciones de Walk y Run en el BlendSpace (las rapidez de juego)
 const RUN_POINT := 4.2
 
@@ -22,6 +23,10 @@ var player: CharacterBody3D
 var land_amount := 0.0
 var land_peak := 0.0      # fuerza del ultimo aterrizaje (0 a 1, segun la altura de la caida)
 var land_t := 10.0        # tiempo desde que toco el suelo
+var jump_t := 10.0        # tiempo desde el despegue (para la fase B)
+var jump_long := 0.0      # 0 salto corto y vertical, 1 salto largo (segun la rapidez al despegar)
+var prep_w := 0.0
+var preland_w := 0.0
 var roll := 0.0
 var current_state := ""
 @onready var tree: AnimationTree = $AnimationTree
@@ -37,15 +42,19 @@ func setup(p: CharacterBody3D):
 	player = p
 	playback = tree.get("parameters/playback")
 	p.movement.landed.connect(_on_landed)
-	p.movement.jumped.connect(func(): land_t = 10.0)
+	p.movement.jumped.connect(_on_jumped)
 	legs_ik.exclude = [p.get_rid()]
 
 func update_visual(d: float):
 	var mv = player.movement
 	var mode: String = player.anim_mode
 	var target_roll := 0.0
+	jump_t += d
+	var want_prep := 0.0
 	match mode:
-		"ground":
+		"ground", "prep":
+			if mode == "prep":
+				want_prep = smoothstep(0.0, 1.0, player.prep_k)
 			_go("Locomotion")
 			var spd: float = mv.speed
 			tree.set("parameters/Locomotion/Speed/blend_position", spd)
@@ -57,7 +66,20 @@ func update_visual(d: float):
 			target_roll = mv.lean
 		"air":
 			_go("Air")
-			tree.set("parameters/Air/Vertical/blend_position", clamp(player.velocity.y / mv.JUMP, -1.0, 1.0))
+			tree.set("parameters/Air/Style/blend_position", jump_long)
+			# B. Despegue: la animacion sigue el tiempo desde que salto y se apaga al terminar
+			var tk: float = clamp(jump_t / TAKEOFF_TIME, 0.0, 1.0)
+			tree.set("parameters/Air/TakeoffSeek/seek_request", tk * TAKEOFF_TIME)
+			tree.set("parameters/Air/Takeoff/blend_amount", 1.0 - smoothstep(TAKEOFF_TIME, TAKEOFF_TIME * 2.2, jump_t))
+			# D. Preparacion para aterrizar: crece segun el tiempo que falta para tocar el suelo
+			var want := 0.0
+			var vy: float = player.velocity.y
+			if vy < 0.0:
+				var feet_h: float = player.detector.ground_distance() - 0.3
+				var t_hit: float = feet_h / max(-vy, 0.5)
+				want = 1.0 - smoothstep(0.06, 0.4, t_hit)
+			preland_w = move_toward(preland_w, want, 6.0 * d)
+			tree.set("parameters/Air/PreLand/blend_amount", preland_w)
 		"hang":
 			_go("Hang")
 			var side: float = player.shimmy_dir
@@ -69,6 +91,10 @@ func update_visual(d: float):
 		"climb":
 			_go("Climb")
 			tree.set("parameters/Climb/Seek/seek_request", player.climb_t * CLIMB_LENGTH)
+	prep_w = want_prep if want_prep > prep_w else move_toward(prep_w, 0.0, 10.0 * d)
+	tree.set("parameters/Locomotion/Prep/blend_amount", prep_w)
+	if mode != "air":
+		preland_w = 0.0
 	_update_landing(d)
 	roll = lerp(roll, target_roll, clamp(12.0 * d, 0.0, 1.0))
 	rotation = Vector3(0, player.facing, roll)
@@ -88,7 +114,7 @@ func _update_ik(d: float, mode: String):
 	elif mode == "climb":
 		want_hands = 1.0 - smoothstep(0.6, 0.74, t)
 		want_brace = smoothstep(0.03, 0.12, t) * (1.0 - smoothstep(0.3, 0.42, t))
-	elif mode == "ground":
+	elif mode == "ground" or mode == "prep":
 		want_ground = 1.0
 	# Las manos se pegan rapido (el agarre ya trae su propio tiempo) y se sueltan suave
 	hand_w = want_hands if want_hands > hand_w or mode == "climb" else move_toward(hand_w, want_hands, 6.0 * d)
@@ -142,6 +168,11 @@ func _update_ik(d: float, mode: String):
 		legs_ik.mode = legs_ik.Mode.OFF
 		legs_ik.weight = 0.0
 
+func _on_jumped():
+	land_t = 10.0
+	jump_t = 0.0
+	jump_long = clamp(player.movement.air_speed / player.movement.RUN, 0.0, 1.0)
+
 # Aterrizaje: baja rapido (0.08 s) y se levanta despacio; cuanto mas alta la caida, mas profundo y largo
 func _on_landed(amount: float):
 	land_peak = clamp(0.25 + amount * 0.9, 0.0, 1.0) if amount > 0.02 else 0.18
@@ -158,7 +189,6 @@ func _update_landing(d: float):
 		w = 1.0 - smoothstep(0.0, 1.0, (land_t - down) / up)
 	land_amount = land_peak * w
 	tree.set("parameters/Locomotion/Land/blend_amount", land_amount)
-	tree.set("parameters/Air/Land/blend_amount", 0.0)
 
 func _go(state: String):
 	if state != current_state:

@@ -1,7 +1,7 @@
 extends CharacterBody3D
 # Personaje del jugador. Este script solo conecta las piezas y guarda los datos compartidos:
 #   MovementController  -> velocidad, aceleracion, gravedad y salto
-#   StateMachine        -> que puede hacer ahora (Idle, Move, Jump, Fall, Grab, Hang, Climb)
+#   StateMachine        -> que puede hacer ahora (Idle, Move, JumpPrep, Jump, Fall, Grab, Hang, Climb)
 #   EnvironmentDetector -> sensores de suelo, pared y bordes
 #   VisualRoot          -> lo que se ve (modelo y animacion); nunca decide la posicion
 #   CameraPivot         -> camara en tercera persona
@@ -35,6 +35,7 @@ var swing_v := 0.0
 var shimmy_phase := 0.0
 var shimmy_dir := 0.0
 var climb_t := 0.0          # avance de la subida (0 a 1)
+var prep_k := 0.0           # avance de la preparacion del salto (0 a 1)
 
 func _ready():
 	if "hang_down" in visual:

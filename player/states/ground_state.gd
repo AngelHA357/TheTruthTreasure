@@ -16,7 +16,7 @@ func physics_update(d: float):
 	var dir: Vector3 = player.input_dir()
 	mv.ground_step(d, dir, player.sprinting())
 	if player.jump_buffer > 0.0:
-		machine.transition("Jump")
+		machine.transition("JumpPrep")
 		return
 	player.move_and_slide()
 	mv.after_ground_move(d)

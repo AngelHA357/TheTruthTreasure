@@ -20,7 +20,8 @@ const HEIGHT := 1.75
 const FPS := 30.0
 const HANG_SPREAD := 0.32        # brazos abiertos al colgarse (rad)
 const WRIST_BELOW_EDGE := 0.06   # igual que en human_character.gd
-const AIR_CYCLE := 1.4           # vuelta completa de los brazos en el aire (s)
+const AIR_CYCLE := 1.6           # ciclo de las pequenas correcciones de equilibrio en el aire (s)
+const TAKEOFF_TIME := 0.16       # despegue (fase B), igual que en human_character.gd
 
 # hueso -> articulacion; "child" = hueso hacia el que apunta (se alinea hacia abajo en angulo 0)
 const MAP := {
@@ -38,7 +39,7 @@ const MAP := {
 }
 
 const REST := {
-	"hips_y": 0.0, "hips_x": 0.0, "hips_twist": 0.0, "hips_roll": 0.0,
+	"hips_y": 0.0, "hips_z": 0.0, "hips_x": 0.0, "hips_twist": 0.0, "hips_roll": 0.0,
 	"spine_x": 0.0, "spine_y": 0.0, "head_x": 0.0,
 	"sh_l": 0.0, "sh_r": 0.0, "shz_l": 0.1, "shz_r": 0.1, "el_l": 0.15, "el_r": 0.15,
 	"th_l": 0.0, "th_r": 0.0, "kn_l": 0.0, "kn_r": 0.0, "ft_l": 0.0, "ft_r": 0.0,
@@ -103,9 +104,11 @@ func _initialize():
 	lib.add_animation("Idle", _clip(4.0, 60, func(p): return _idle_pose(p), true))
 	lib.add_animation("Walk", _clip(1.0, 30, func(p): return _gait_pose(p, false), true))
 	lib.add_animation("Run", _clip(1.0, 30, func(p): return _gait_pose(p, true), true))
-	lib.add_animation("JumpRise", _clip(AIR_CYCLE, 32, func(p): return _air_pose(p, 1.0), true))
-	lib.add_animation("Apex", _clip(AIR_CYCLE, 32, func(p): return _air_pose(p, 0.0), true))
-	lib.add_animation("Fall", _clip(AIR_CYCLE, 32, func(p): return _air_pose(p, -1.0), true))
+	lib.add_animation("JumpPrep", _clip(1.0, 1, func(_p): return _prep_pose(), true))
+	lib.add_animation("Takeoff", _clip(TAKEOFF_TIME, 12, func(p): return _takeoff_pose(p), false))
+	lib.add_animation("FlightVertical", _clip(AIR_CYCLE, 32, func(p): return _flight_pose(p, 0.0), true))
+	lib.add_animation("FlightLong", _clip(AIR_CYCLE, 32, func(p): return _flight_pose(p, 1.0), true))
+	lib.add_animation("PreLand", _clip(1.0, 1, func(_p): return _preland_pose(), true))
 	lib.add_animation("Land", _clip(1.0, 1, func(_p): return _land_pose(), true))
 	lib.add_animation("Hang", _clip(1.0, 1, func(_p): return _hang_pose(0.0, 0.0, 0.0), true))
 	lib.add_animation("HangSwingFwd", _clip(1.0, 1, func(_p): return _hang_pose(1.0, 0.0, 0.0), true))
@@ -233,26 +236,35 @@ func _build_tree(speeds: Dictionary) -> AnimationNodeStateMachine:
 	loco.add_node("Pace", AnimationNodeTimeScale.new(), Vector2(220, 0))
 	loco.add_node("LandPose", _anim("moves/Land"), Vector2(220, 160))
 	loco.add_node("Land", AnimationNodeBlend2.new(), Vector2(440, 0))
+	loco.add_node("PrepPose", _anim("moves/JumpPrep"), Vector2(440, 160))
+	loco.add_node("Prep", AnimationNodeBlend2.new(), Vector2(660, 0))
 	loco.connect_node("Pace", 0, "Speed")
 	loco.connect_node("Land", 0, "Pace")
 	loco.connect_node("Land", 1, "LandPose")
-	loco.connect_node("output", 0, "Land")
+	loco.connect_node("Prep", 0, "Land")
+	loco.connect_node("Prep", 1, "PrepPose")
+	loco.connect_node("output", 0, "Prep")
 	sm.add_node("Locomotion", loco, Vector2(200, 100))
-	# En el aire: misma vuelta de brazos en las tres, cambian piernas y altura de los brazos
+	# En el aire: vuelo (corto o largo) + despegue al principio + preparacion para aterrizar al final
 	var air := AnimationNodeBlendTree.new()
-	var vert := AnimationNodeBlendSpace1D.new()
-	vert.min_space = -1.0
-	vert.max_space = 1.0
-	vert.sync = true
-	vert.add_blend_point(_anim("moves/Fall"), -1.0)
-	vert.add_blend_point(_anim("moves/Apex"), 0.0)
-	vert.add_blend_point(_anim("moves/JumpRise"), 1.0)
-	air.add_node("Vertical", vert, Vector2(0, 0))
-	air.add_node("Land", AnimationNodeBlend2.new(), Vector2(260, 0))
-	air.add_node("LandPose", _anim("moves/Land"), Vector2(0, 160))
-	air.connect_node("Land", 0, "Vertical")
-	air.connect_node("Land", 1, "LandPose")
-	air.connect_node("output", 0, "Land")
+	var style := AnimationNodeBlendSpace1D.new()
+	style.min_space = 0.0
+	style.max_space = 1.0
+	style.sync = true
+	style.add_blend_point(_anim("moves/FlightVertical"), 0.0)
+	style.add_blend_point(_anim("moves/FlightLong"), 1.0)
+	air.add_node("Style", style, Vector2(0, 0))
+	air.add_node("TakeoffAnim", _anim("moves/Takeoff"), Vector2(0, 180))
+	air.add_node("TakeoffSeek", AnimationNodeTimeSeek.new(), Vector2(200, 180))
+	air.add_node("Takeoff", AnimationNodeBlend2.new(), Vector2(260, 0))
+	air.add_node("PreLandPose", _anim("moves/PreLand"), Vector2(260, 180))
+	air.add_node("PreLand", AnimationNodeBlend2.new(), Vector2(500, 0))
+	air.connect_node("TakeoffSeek", 0, "TakeoffAnim")
+	air.connect_node("Takeoff", 0, "Style")
+	air.connect_node("Takeoff", 1, "TakeoffSeek")
+	air.connect_node("PreLand", 0, "Takeoff")
+	air.connect_node("PreLand", 1, "PreLandPose")
+	air.connect_node("output", 0, "PreLand")
 	sm.add_node("Air", air, Vector2(450, 100))
 	var hang := AnimationNodeBlendSpace2D.new()
 	hang.min_space = Vector2(-1, -1)
@@ -272,7 +284,7 @@ func _build_tree(speeds: Dictionary) -> AnimationNodeStateMachine:
 	var start := AnimationNodeStateMachineTransition.new()
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition("Start", "Locomotion", start)
-	for pair in [["Locomotion", "Air", 0.2], ["Air", "Locomotion", 0.12], ["Air", "Hang", 0.12],
+	for pair in [["Locomotion", "Air", 0.06], ["Air", "Locomotion", 0.1], ["Air", "Hang", 0.12],
 			["Hang", "Air", 0.25], ["Hang", "Climb", 0.08], ["Climb", "Locomotion", 0.2],
 			["Climb", "Air", 0.2], ["Locomotion", "Hang", 0.15], ["Locomotion", "Climb", 0.1]]:
 		var tr := AnimationNodeStateMachineTransition.new()
@@ -335,11 +347,17 @@ func _set_leg(p: Dictionary, side: String, f: float, ankle_y: float, drop: float
 	p.hips_y = -drop
 
 # ---------------- Posturas ----------------
+# Signos: hips_x y spine_x negativos inclinan hacia ADELANTE; head_x positivo levanta la mirada.
+# hips_z positivo lleva la pelvis hacia atras. th positivo = muslo adelante; kn negativo = rodilla doblada.
+
+# Cabeza que compensa la inclinacion del cuerpo para seguir mirando al frente
+func _gaze(p: Dictionary, extra := 0.0):
+	p.head_x = -(p.hips_x + p.spine_x) * 0.85 + extra
 func _idle_pose(ph: float) -> Dictionary:
 	var p: Dictionary = REST.duplicate()
 	var b := sin(TAU * ph)
 	var b2 := sin(TAU * ph * 2.0)
-	p.spine_x = 0.02 + 0.012 * b2          # respiracion
+	p.spine_x = -0.01 + 0.012 * b2         # respiracion
 	p.hips_roll = 0.015 * b               # cambia el peso de un pie al otro, apenas
 	p.spine_y = 0.01 * b
 	p.head_x = -0.02 - 0.008 * b2
@@ -393,9 +411,9 @@ func _gait_pose(ph: float, run: bool) -> Dictionary:
 	var g: Dictionary = GAIT["run" if run else "walk"]
 	var p: Dictionary = REST.duplicate()
 	var stance: float = g.stance
-	p.hips_x = 0.08 if run else 0.0
-	p.spine_x = 0.10 if run else 0.03       # correr: un poco inclinado hacia adelante
-	p.head_x = -0.14 if run else -0.02
+	p.hips_x = -0.06 if run else 0.0
+	p.spine_x = -0.10 if run else -0.03     # correr: un poco inclinado hacia adelante
+	_gaze(p)
 	# Caminar: la cadera baja cuando los dos pies tocan el suelo (como un pendulo).
 	# Correr: baja a mitad del apoyo (amortigua) y sube en el vuelo.
 	var c := cos(4.0 * PI * (ph - stance * 0.5))
@@ -443,49 +461,136 @@ func _gait_pose(ph: float, run: bool) -> Dictionary:
 		p.shz_r = 0.12
 	return p
 
-# En el aire: los brazos extendidos dan vueltas lentas; up = 1 subiendo, 0 en lo alto, -1 cayendo
-func _air_pose(ph: float, up: float) -> Dictionary:
+# ---------------- Salto (guia de wacho del 23 dic, fases A a D) ----------------
+# Pierna de impulso = izquierda (queda atras); secundaria = derecha.
+
+# A. Preparacion: rodillas un poco dobladas, pelvis abajo y atras, torso adelante, brazos atras.
+func _prep_pose() -> Dictionary:
 	var p: Dictionary = REST.duplicate()
-	var rise: float = max(up, 0.0)
-	var fall: float = max(-up, 0.0)
-	var mid := 1.0 - rise - fall
-	var a := TAU * ph
-	var base_sh: float = 1.75 * rise + 1.45 * mid + 1.05 * fall
-	var base_shz: float = 0.45 * rise + 0.70 * mid + 0.95 * fall
-	var r := 0.35
-	p.sh_l = base_sh + r * sin(a)
-	p.sh_r = base_sh + r * sin(a)
-	p.shz_l = base_shz + r * cos(a)
-	p.shz_r = base_shz + r * cos(a)
-	p.el_l = 0.22
-	p.el_r = 0.22
-	p.spine_x = -0.08 * rise + 0.02 * mid + 0.08 * fall
-	p.head_x = 0.05 * rise - 0.05 * fall
-	p.hips_x = -0.05 * rise
-	# Piernas: subiendo, una rodilla arriba y la otra estirada atras; cayendo, se estiran para aterrizar
-	p.th_l = 0.95 * rise + 0.55 * mid + 0.30 * fall
-	p.kn_l = -1.35 * rise - 1.00 * mid - 0.45 * fall
-	p.th_r = -0.25 * rise + 0.15 * mid + 0.12 * fall
-	p.kn_r = -0.55 * rise - 0.80 * mid - 0.35 * fall
-	p.ft_l = -0.3
-	p.ft_r = -0.35
+	p.hips_x = -0.14
+	p.spine_x = -0.12
+	_gaze(p)
+	p.hips_z = 0.05
+	var drop := hip_h * 0.12
+	_set_leg(p, "l", -0.03 + p.hips_z, ankle_h, drop, 0.0)
+	_set_leg(p, "r", 0.09 + p.hips_z, ankle_h, drop, 0.0)
+	p.sh_l = -0.45
+	p.sh_r = -0.38
+	p.shz_l = 0.14
+	p.shz_r = 0.12
+	p.el_l = 0.65
+	p.el_r = 0.55
+	return p
+
+# B. Despegue (t = 0 a 1 en ~0.16 s): la pierna de impulso se extiende en cadena
+# (cadera, luego rodilla, al final tobillo); la secundaria se estira rapido y luego sube la rodilla;
+# el torso se endereza sin arquearse y los brazos van de atras hacia adelante y arriba.
+func _takeoff_pose(t: float) -> Dictionary:
+	var a := _prep_pose()
+	var p: Dictionary = a.duplicate()
+	var hip := smoothstep(0.0, 0.55, t)
+	var knee := smoothstep(0.2, 0.8, t)
+	var ankle := smoothstep(0.5, 1.0, t)
+	# Pierna de impulso: angulos absolutos para que la cadena se vea
+	var th_abs: float = a.th_l + a.hips_x
+	var ft_abs: float = a.th_l + a.hips_x + a.kn_l + a.ft_l
+	var th_l: float = lerp(th_abs, -0.28, hip)
+	var kn_l: float = lerp(float(a.kn_l), -0.12, knee)
+	var foot_abs: float = lerp(ft_abs, -0.75, ankle)
+	# Secundaria: se estira rapido (hasta t 0.3) y despues sube el muslo y dobla la rodilla
+	var ext := smoothstep(0.0, 0.3, t)
+	var lift := smoothstep(0.3, 1.0, t)
+	var th_r: float = lerp(lerp(float(a.th_r + a.hips_x), 0.05, ext), 0.5, lift)
+	var kn_r: float = lerp(lerp(float(a.kn_r), -0.25, ext), -0.95, lift)
+	p.hips_x = lerp(float(a.hips_x), -0.06, hip)
+	p.spine_x = lerp(float(a.spine_x), -0.09, smoothstep(0.1, 0.9, t))
+	_gaze(p)
+	p.hips_z = lerp(float(a.hips_z), -0.03, hip)
+	p.hips_y = lerp(float(a.hips_y), 0.0, hip)
+	p.th_l = th_l - p.hips_x
+	p.kn_l = kn_l
+	p.ft_l = foot_abs - (th_l + kn_l)
+	p.th_r = th_r - p.hips_x
+	p.kn_r = kn_r
+	p.ft_r = -(th_r + kn_r) - 0.3 * lift
+	var arm := smoothstep(0.1, 1.0, t)
+	p.sh_l = lerp(float(a.sh_l), 0.85, arm)
+	p.sh_r = lerp(float(a.sh_r), 0.65, arm)
+	p.el_l = lerp(float(a.el_l), 0.75, arm)
+	p.el_r = lerp(float(a.el_r), 0.85, arm)
+	p.shz_l = lerp(float(a.shz_l), 0.3, arm)
+	p.shz_r = lerp(float(a.shz_r), 0.25, arm)
+	return p
+
+# C. Vuelo: rodillas un poco dobladas, pierna de impulso mas estirada, nada simetrico,
+# brazos separados del torso a distintas alturas. long = 0 salto corto y vertical, 1 salto largo.
+# ph recorre un ciclo lento con pequenas correcciones de equilibrio (que no se vea rigido).
+func _flight_pose(ph: float, long: float) -> Dictionary:
+	var p: Dictionary = REST.duplicate()
+	var w1 := sin(TAU * ph)
+	var w2 := sin(TAU * ph * 2.0 + 1.3)
+	var v := 1.0 - long
+	p.hips_x = -0.03 * v - 0.06 * long + 0.015 * w2
+	p.spine_x = -0.05 * v - 0.14 * long + 0.02 * w1
+	p.spine_y = 0.04 * w1
+	p.hips_roll = 0.025 * w2
+	_gaze(p, 0.03 * w2)
+	# Pierna de impulso (izquierda): mas estirada; en el salto largo queda un poco atras
+	p.th_l = (0.22 * v - 0.05 * long) + 0.04 * w2 - p.hips_x
+	p.kn_l = (-0.42 * v - 0.55 * long) + 0.05 * w1
+	p.ft_l = -0.35 + 0.06 * w1
+	# Secundaria (derecha): muslo adelante y rodilla mas doblada
+	p.th_r = (0.55 * v + 0.72 * long) + 0.04 * w1 - p.hips_x
+	p.kn_r = (-0.95 * v - 1.05 * long) + 0.05 * w2
+	p.ft_r = -0.25 + 0.05 * w2
+	# Brazos: separados, codos doblados, a distintas alturas; en el largo van mas adelante
+	p.sh_l = 0.22 * v + 0.45 * long + 0.06 * w1
+	p.sh_r = 0.36 * v + 0.12 * long - 0.05 * w2
+	p.shz_l = 0.52 + 0.05 * w2
+	p.shz_r = 0.45 + 0.05 * w1
+	p.el_l = 0.50 + 0.08 * w2
+	p.el_r = 0.62 + 0.06 * w1
+	return p
+
+# D. Preparacion para aterrizar: rodillas mas dobladas, muslos adelante, pies hacia el suelo,
+# una pierna un poco adelante, pelvis abajo y atras, brazos un poco adelante y a los lados.
+func _preland_pose() -> Dictionary:
+	var p: Dictionary = REST.duplicate()
+	p.hips_x = -0.10
+	p.spine_x = -0.10
+	_gaze(p)
+	p.hips_z = 0.05
+	p.hips_y = -0.04
+	p.th_l = 0.55 - p.hips_x
+	p.kn_l = -0.85
+	p.ft_l = -(0.55 + -0.85) - 0.12
+	p.th_r = 0.75 - p.hips_x
+	p.kn_r = -0.95
+	p.ft_r = -(0.75 + -0.95) - 0.08
+	p.sh_l = 0.55
+	p.sh_r = 0.45
+	p.shz_l = 0.55
+	p.shz_r = 0.6
+	p.el_l = 0.6
+	p.el_r = 0.7
 	return p
 
 # Aterrizaje: rodillas dobladas para amortiguar, torso adelante y brazos abiertos al frente
 func _land_pose() -> Dictionary:
 	var p: Dictionary = REST.duplicate()
-	p.hips_x = 0.25
-	p.spine_x = 0.35
-	p.head_x = -0.35
+	p.hips_x = -0.25
+	p.spine_x = -0.30
+	_gaze(p)
+	p.hips_z = 0.06
 	var drop := hip_h * 0.38
-	_set_leg(p, "l", 0.12, ankle_h, drop, 0.0)
-	_set_leg(p, "r", 0.02, ankle_h, drop, 0.0)
+	_set_leg(p, "l", 0.12 + p.hips_z, ankle_h, drop, 0.0)
+	_set_leg(p, "r", 0.02 + p.hips_z, ankle_h, drop, 0.0)
 	p.sh_l = 0.75
-	p.sh_r = 0.65
-	p.shz_l = 0.85
-	p.shz_r = 0.85
-	p.el_l = 0.25
-	p.el_r = 0.25
+	p.sh_r = 0.6
+	p.shz_l = 0.6
+	p.shz_r = 0.7
+	p.el_l = 0.5
+	p.el_r = 0.6
 	return p
 
 func _hang_pose(sw: float, side: float, s: float) -> Dictionary:
@@ -580,6 +685,7 @@ func _bone_locals(p: Dictionary) -> Dictionary:
 			origin = g[pn] * (rest_c[pn].affine_inverse() * rest.origin)
 		if n == "spine":
 			origin.y += p.hips_y
+			origin.z += p.hips_z
 		var basis := rest.basis
 		if MAP.has(n):
 			basis = J[MAP[n].j] * align[n] * rest.basis

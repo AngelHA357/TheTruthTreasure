@@ -76,9 +76,79 @@ Referencia: Lara Croft en Tomb Raider 2013 a Shadow. Nada exagerado ni caricatur
 - Personaje: una persona de proporciones normales (no un robot ni un muñeco).
 - Caminar (sin Shift): lento y relajado, brazos solo meciéndose a los lados, sin levantarlos.
 - Correr (Shift): codos un poco doblados y brazos un poco más arriba, como una carrera real.
-- Salto: brazos que suben extendidos y dan vueltas despacio, en círculos, de forma natural.
+- Salto: ver "Guía del salto" (23 dic); reemplaza la idea de brazos girando en círculos.
 - Aterrizaje: nada de caer tieso; las rodillas se doblan para amortiguar y los brazos se abren,
   más fuerte cuanto más alta la caída.
+
+## Guía del salto (la escribió wacho el 23 dic 2026; es la referencia para el salto)
+Reemplaza la idea anterior de "brazos extendidos que giran en círculos". Las animaciones anteriores le
+parecieron rígidas; va a describir cada acción por separado.
+
+### Fase A. Preparación del salto (anticipation)
+Duración orientativa: 0.10–0.20 s. Rápida; no debe parecer que se agacha exageradamente.
+- Piernas y pies: ambas rodillas empiezan a flexionarse un poco, de forma progresiva, no instantánea. La pelvis
+  baja un poco y se desplaza un poco hacia atrás. Los tobillos hacen una pequeña flexión dorsal (rodillas hacia
+  delante) sin levantar mucho los talones. Los pies siguen apoyados. El peso va en ambos pies, quizá un poco más
+  en la pierna de impulso.
+- Pelvis y cadera: baja acompañando la flexión de rodillas, se inclina un poco hacia delante, no rígida ni
+  alineada del todo con el torso.
+- Torso y espalda: inclinado un poco hacia delante, espalda con curvatura natural, pecho ni hundido ni arqueado.
+  Cabeza orientada al destino del salto.
+- Brazos: ambos van un poco hacia atrás, codos flexionados, manos relajadas (sin puños exagerados), hombros
+  acompañan hacia atrás.
+- Intención: almacenar energía para el impulso.
+
+### Fase B. Despegue (takeoff)
+Duración orientativa: 0.10–0.18 s. Una de las partes más importantes: debe verse que genera fuerza contra el suelo.
+- Pierna de impulso: se extiende en cadena, primero la cadera, luego la rodilla y al final el tobillo (empuja el
+  suelo con la parte delantera del pie). No bloquear del todo la rodilla al final.
+- Pierna secundaria: acompaña con una extensión más rápida o empieza a elevarse un poco antes de dejar el suelo;
+  puede quedar algo retrasada; empieza a flexionarse cuando el cuerpo ya despega.
+- Pelvis: sube impulsada por las piernas, se desplaza un poco hacia delante, con cierta estabilidad (que el cuerpo
+  no parezca desarticulado).
+- Torso: se endereza poco a poco, el pecho se eleva, mantiene una ligera inclinación hacia delante (más en saltos
+  horizontales). No arquearse hacia atrás como salto de gimnasia.
+- Brazos: van de atrás hacia delante y arriba, codos flexionados moderadamente, manos acompañan sin subir de forma
+  exagerada. Ayudan al impulso y al equilibrio.
+- Cabeza: mirada al destino, sin inclinarse bruscamente hacia arriba.
+
+### Fase C. Vuelo (airborne)
+Duración: depende de la trayectoria. Postura natural y dinámica.
+- Piernas: ambas rodillas un poco flexionadas; la pierna de impulso puede quedar algo más extendida que la otra;
+  muslos elevados moderadamente hacia delante; pies sin quedar rígidos; tobillos relajados con pequeñas variaciones.
+  Evitar piernas perfectamente paralelas y simétricas.
+- Pelvis: acompaña el movimiento vertical, relativamente estable, pequeñas rotaciones naturales según el salto.
+- Torso: ligera inclinación hacia delante, no rígido, pequeñas correcciones de equilibrio, pecho abierto.
+- Brazos: un poco separados del torso, codos con flexión natural, pueden quedar a distintas alturas, manos
+  relajadas. No completamente extendidos hacia los lados.
+- Cabeza: estable respecto al torso, mirada al lugar de aterrizaje.
+- Importante: la postura depende del tipo de salto. Un salto largo y horizontal no debe verse igual que uno corto
+  y vertical.
+
+### Fase D. Preparación para aterrizar
+Empieza cuando el personaje se acerca al suelo.
+- Piernas: rodillas se flexionan más, muslos un poco hacia delante, pies orientados a la superficie, una pierna
+  puede adelantarse un poco, tobillos listos para absorber el impacto.
+- Pelvis: baja un poco y se desplaza hacia atrás para mantener el centro de gravedad sobre el apoyo.
+- Torso: ligeramente hacia delante, pecho relativamente abierto.
+- Brazos: un poco hacia delante y a los lados, codos flexionados para estabilizar, manos relajadas.
+- La transición del vuelo al aterrizaje debe ser progresiva, sin cambios bruscos de postura.
+
+### Cómo está hecho el salto (23 dic)
+- Lógica: nuevo estado JumpPrep (fase A) entre el suelo y Jump. Dura 0.14 s parado y 0.08 s corriendo
+  (según la rapidez), sigue moviéndose como en el suelo y luego despega. El salto desde el aire (coyote) no
+  tiene preparación. Esto agrega ese pequeño retraso al presionar Espacio.
+- Animaciones (tools/build_character.gd): JumpPrep (pose), Takeoff (0.16 s), FlightVertical y FlightLong
+  (ciclos de 1.6 s con pequeñas correcciones de equilibrio), PreLand (pose). Pierna de impulso = izquierda.
+- Despegue: en la pierna de impulso la cadera se extiende en t 0–0.55, la rodilla en 0.2–0.8 y el tobillo en
+  0.5–1 (cadena); la rodilla termina en -0.12 rad (no bloqueada). La secundaria se estira hasta t 0.3 y luego
+  sube el muslo. Torso de -0.12 a -0.09 rad (sin arquearse). Brazos de atrás (-0.45 rad) a adelante (0.85).
+- Árbol: Locomotion tiene Blend2 "Prep" (peso = avance de la preparación). Air = BlendSpace1D Style
+  (0 vertical, 1 largo; = rapidez al despegar / RUN) → Blend2 Takeoff (TimeSeek con el tiempo desde que
+  saltó, se apaga entre 0.16 y 0.35 s) → Blend2 PreLand (peso según el tiempo que falta para tocar el suelo,
+  medido con GroundSensor: empieza a 0.4 s del impacto). Loco→Air con fundido de 0.06 s.
+- Signos: hips_x y spine_x negativos = inclinar hacia adelante (antes estaban al revés en correr y
+  aterrizar; se corrigió). head_x compensa para seguir mirando al frente.
 
 ## Personaje humano (paso 3, rehecho el 23 dic 2026)
 - Modelo: "Male Base Mesh" de orange-juice-games, CC0 1.0, en el repo de GitHub BoQsc/Godot-Male-Base-Mesh
@@ -99,9 +169,7 @@ Referencia: Lara Croft en Tomb Raider 2013 a Shadow. Nada exagerado ni caricatur
 - Velocidades del juego cambiaron: caminar 1.3 m/s (antes trote 4.6), correr con Shift 4.2 m/s
   (antes sprint 7.4). Con piernas de 0.81 m no se puede correr más rápido sin que los pies patinen o el
   ritmo se vea acelerado.
-- Aire: JumpRise / Apex / Fall comparten una vuelta de brazos de 1.4 s (los brazos extendidos dibujan un
-  círculo alrededor de una dirección que baja de arriba-adelante a los lados al caer); el BlendSpace con
-  sync mezcla por velocidad vertical sin cortar la vuelta.
+- Aire: ver "Cómo está hecho el salto" (la vuelta de brazos del principio se quitó).
 - Aterrizaje: Blend2 con la postura Land (cadera 38 % más baja, torso adelante, brazos abiertos al frente).
   Peso: sube en 0.08 s y baja en 0.25 + 0.45 × fuerza s; fuerza = 0.25 + 0.9 × (caída) según la rapidez al caer.
 - Colgado: brazos abiertos 0.32 rad, manos a ±0.33 m; hang_down = 1.93 m (casi el 2.1 del principio).
