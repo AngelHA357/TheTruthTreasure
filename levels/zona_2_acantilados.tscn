@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://levels/zona_2_acantilados.gd" id="1"]
+
+[node name="Zona2Acantilados" type="Node3D"]
+script = ExtResource("1")
