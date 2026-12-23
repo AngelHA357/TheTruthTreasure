@@ -7,8 +7,8 @@ extends SceneTree
 #
 # Estilo buscado (lo pidio wacho, referencia: Lara Croft en Tomb Raider 2013 a Shadow):
 #   caminar lento y relajado, brazos solo meciendose a los lados; correr (Shift) con codos doblados
-#   y brazos un poco mas arriba; salto con brazos extendidos que suben y giran despacio en circulos;
-#   aterrizaje que dobla rodillas y abre los brazos segun la altura de la caida.
+#   y brazos un poco mas arriba. El salto y el aterrizaje siguen las guias por fases de wacho
+#   (docs/movimiento.md: "Guia del salto" y "Guia del aterrizaje").
 # Caminar y correr se hacen con pies apoyados de verdad: se define el camino de cada pie y una IK de
 # dos huesos calcula cadera y rodilla, asi el pie no patina mientras esta en el suelo.
 
@@ -109,7 +109,8 @@ func _initialize():
 	lib.add_animation("FlightVertical", _clip(AIR_CYCLE, 32, func(p): return _flight_pose(p, 0.0), true))
 	lib.add_animation("FlightLong", _clip(AIR_CYCLE, 32, func(p): return _flight_pose(p, 1.0), true))
 	lib.add_animation("PreLand", _clip(1.0, 1, func(_p): return _preland_pose(), true))
-	lib.add_animation("Land", _clip(1.0, 1, func(_p): return _land_pose(), true))
+	lib.add_animation("LandLight", _clip(1.0, 30, func(p): return _land_pose(p, 0.0), false))
+	lib.add_animation("LandHeavy", _clip(1.0, 30, func(p): return _land_pose(p, 1.0), false))
 	lib.add_animation("Hang", _clip(1.0, 1, func(_p): return _hang_pose(0.0, 0.0, 0.0), true))
 	lib.add_animation("HangSwingFwd", _clip(1.0, 1, func(_p): return _hang_pose(1.0, 0.0, 0.0), true))
 	lib.add_animation("HangSwingBack", _clip(1.0, 1, func(_p): return _hang_pose(-1.0, 0.0, 0.0), true))
@@ -234,14 +235,38 @@ func _build_tree(speeds: Dictionary) -> AnimationNodeStateMachine:
 	speed.add_blend_point(_anim("moves/Run"), 4.2)
 	loco.add_node("Speed", speed, Vector2(0, 0))
 	loco.add_node("Pace", AnimationNodeTimeScale.new(), Vector2(220, 0))
-	loco.add_node("LandPose", _anim("moves/Land"), Vector2(220, 160))
-	loco.add_node("Land", AnimationNodeBlend2.new(), Vector2(440, 0))
-	loco.add_node("PrepPose", _anim("moves/JumpPrep"), Vector2(440, 160))
-	loco.add_node("Prep", AnimationNodeBlend2.new(), Vector2(660, 0))
+	# Aterrizaje: Land (cuerpo entero, parado o caminando) y LandUpper (solo torso y brazos, corriendo:
+	# las piernas siguen la zancada). Cada uno: BlendSpace1D LandLight/LandHeavy + TimeSeek.
+	var upper := []
+	for b in ["spine.001", "spine.002", "spine.003", "spine.004", "spine.005", "shoulder.L", "shoulder.R",
+			"upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R"]:
+		upper.append(b)
+	var prev := "Pace"
+	var x := 440
+	for nm in ["Land", "LandUpper"]:
+		var ls := AnimationNodeBlendSpace1D.new()
+		ls.min_space = 0.0
+		ls.max_space = 1.0
+		ls.sync = true
+		ls.add_blend_point(_anim("moves/LandLight"), 0.0)
+		ls.add_blend_point(_anim("moves/LandHeavy"), 1.0)
+		loco.add_node(nm + "Style", ls, Vector2(x - 220, 200))
+		loco.add_node(nm + "Seek", AnimationNodeTimeSeek.new(), Vector2(x - 220, 340))
+		var bl := AnimationNodeBlend2.new()
+		if nm == "LandUpper":
+			bl.filter_enabled = true
+			for b in upper:
+				bl.set_filter_path(NodePath(SKEL + ":" + b), true)
+		loco.add_node(nm, bl, Vector2(x, 0))
+		loco.connect_node(nm + "Seek", 0, nm + "Style")
+		loco.connect_node(nm, 0, prev)
+		loco.connect_node(nm, 1, nm + "Seek")
+		prev = nm
+		x += 220
+	loco.add_node("PrepPose", _anim("moves/JumpPrep"), Vector2(x, 160))
+	loco.add_node("Prep", AnimationNodeBlend2.new(), Vector2(x + 220, 0))
 	loco.connect_node("Pace", 0, "Speed")
-	loco.connect_node("Land", 0, "Pace")
-	loco.connect_node("Land", 1, "LandPose")
-	loco.connect_node("Prep", 0, "Land")
+	loco.connect_node("Prep", 0, prev)
 	loco.connect_node("Prep", 1, "PrepPose")
 	loco.connect_node("output", 0, "Prep")
 	sm.add_node("Locomotion", loco, Vector2(200, 100))
@@ -575,22 +600,72 @@ func _preland_pose() -> Dictionary:
 	p.el_r = 0.7
 	return p
 
-# Aterrizaje: rodillas dobladas para amortiguar, torso adelante y brazos abiertos al frente
-func _land_pose() -> Dictionary:
+# ---------------- Aterrizaje (guia de wacho del 23 dic: contacto, absorcion, recuperacion) ----------------
+# Una sola animacion de 1 s normalizada; human_character.gd la recorre mas rapido o mas lento segun la
+# intensidad. heavy = 0 salto normal, 1 caida considerable (el salto pequeno usa heavy 0 con menos peso).
+# La pierna derecha llega primero (viene adelantada de la fase D) y carga un poco mas de peso.
+# Claves (t): 0 contacto con la punta del pie derecho; 0.12 el izquierdo toca y el talon derecho baja;
+# 0.32 absorcion maxima; 0.58 empieza a levantarse con los brazos aun adelante (inercia);
+# 0.82 casi derecho, brazos un poco atras; 1 postura de reposo.
+const LAND_T := [0.0, 0.12, 0.32, 0.58, 0.82, 1.0]
+const LAND_FOOT_R := 0.06     # donde quedan los pies (adelante del centro), escalonados
+const LAND_FOOT_L := -0.04
+
+func _land_keys(heavy: float) -> Dictionary:
+	var h := heavy
+	return {
+		"drop": [0.03, hip_h * (0.07 + 0.10 * h), hip_h * (0.14 + 0.25 * h), hip_h * (0.09 + 0.17 * h), hip_h * (0.03 + 0.04 * h), 0.015],
+		"hips_z": [0.05, 0.06 + 0.02 * h, 0.05 + 0.06 * h, 0.04 + 0.04 * h, 0.01, 0.0],
+		"hips_x": [-0.10, -0.14 - 0.06 * h, -0.16 - 0.18 * h, -0.10 - 0.12 * h, -0.03 - 0.03 * h, 0.0],
+		"spine_x": [-0.10, -0.12 - 0.06 * h, -0.14 - 0.16 * h, -0.10 - 0.10 * h, -0.03 - 0.02 * h, -0.01],
+		"hips_roll": [0.0, -0.02, -0.03 - 0.03 * h, -0.02 - 0.02 * h, 0.0, 0.0],
+		"spine_y": [0.0, 0.02, 0.04 + 0.02 * h, 0.03, 0.0, 0.0],
+		"look": [0.0, -0.05, -0.10 - 0.06 * h, -0.06, -0.01, -0.0285],
+		# pies: posicion en el suelo, angulo (negativo = punta abajo, gira sobre la punta) y altura extra
+		"g_r": [LAND_FOOT_R, LAND_FOOT_R, LAND_FOOT_R, LAND_FOOT_R, LAND_FOOT_R, -0.02],
+		"a_r": [-(0.30 - 0.12 * h), -0.04, 0.0, 0.0, 0.0, 0.0],
+		"y_r": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+		"g_l": [LAND_FOOT_L, LAND_FOOT_L, LAND_FOOT_L, LAND_FOOT_L, LAND_FOOT_L, 0.02],
+		"a_l": [-0.40, -0.22, -0.02, 0.0, 0.0, 0.0],
+		"y_l": [0.05, 0.0, 0.0, 0.0, 0.0, 0.0],
+		# brazos adelante para compensar el torso, el izquierdo mas adelante; vuelven con inercia
+		"sh_l": [0.55, 0.62 + 0.08 * h, 0.72 + 0.22 * h, 0.55 + 0.15 * h, 0.02, 0.03],
+		"sh_r": [0.45, 0.50 + 0.06 * h, 0.52 + 0.18 * h, 0.40 + 0.12 * h, 0.10, 0.03],
+		"shz_l": [0.55, 0.48, 0.40 + 0.08 * h, 0.30, 0.14, 0.12],
+		"shz_r": [0.60, 0.52, 0.46 + 0.08 * h, 0.34, 0.15, 0.12],
+		"el_l": [0.60, 0.70, 0.80, 0.70, 0.30, 0.20],
+		"el_r": [0.70, 0.80, 0.95, 0.80, 0.35, 0.20],
+	}
+
+func _land_pose(t: float, heavy: float) -> Dictionary:
+	var k := _land_keys(heavy)
+	var names: Array = k.keys()
+	var keys := []
+	for i in LAND_T.size():
+		var row := [LAND_T[i]]
+		for n in names:
+			row.append(k[n][i])
+		keys.append(row)
+	var seg := CurveUtil.segment(keys, t)
+	var v := {}
+	for j in names.size():
+		v[names[j]] = CurveUtil.sample(seg, j + 1)
 	var p: Dictionary = REST.duplicate()
-	p.hips_x = -0.25
-	p.spine_x = -0.30
-	_gaze(p)
-	p.hips_z = 0.06
-	var drop := hip_h * 0.38
-	_set_leg(p, "l", 0.12 + p.hips_z, ankle_h, drop, 0.0)
-	_set_leg(p, "r", 0.02 + p.hips_z, ankle_h, drop, 0.0)
-	p.sh_l = 0.75
-	p.sh_r = 0.6
-	p.shz_l = 0.6
-	p.shz_r = 0.7
-	p.el_l = 0.5
-	p.el_r = 0.6
+	p.hips_x = v.hips_x
+	p.spine_x = v.spine_x
+	p.spine_y = v.spine_y
+	p.hips_roll = v.hips_roll
+	p.hips_z = v.hips_z
+	_gaze(p, v.look)
+	for side in ["l", "r"]:
+		var a: float = min(v["a_" + side], 0.0)
+		var lift: float = max(v["y_" + side], 0.0)
+		var g: float = v["g_" + side]
+		var ankle := _pivot_ankle(g + foot_ball.x, lift, foot_ball.x, foot_ball.y, a)
+		_set_leg(p, side, ankle.x + p.hips_z, ankle.y, max(v.drop, 0.0), a)
+		p["sh_" + side] = v["sh_" + side]
+		p["shz_" + side] = v["shz_" + side]
+		p["el_" + side] = v["el_" + side]
 	return p
 
 func _hang_pose(sw: float, side: float, s: float) -> Dictionary:

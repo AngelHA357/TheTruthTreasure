@@ -1,7 +1,7 @@
 extends Node3D
 # Persona con esqueleto (modelo humano CC0) animada por un AnimationTree.
 # Solo muestra: lee el estado del jugador y le pasa parametros al arbol; nunca mueve al cuerpo.
-#   Locomotion: Idle / Walk / Run mezclados por rapidez (+ aterrizaje que dobla las rodillas)
+#   Locomotion: Idle / Walk / Run mezclados por rapidez (+ aterrizaje y preparacion del salto)
 #   Air:        subida, punto alto y caida segun la velocidad vertical
 #   Hang:       colgado, balanceo de piernas y moverse de lado (BlendSpace2D)
 #   Climb:      subida del borde; el tiempo lo pone la logica (player.climb_t), no el reloj
@@ -21,8 +21,11 @@ const RUN_POINT := 4.2
 
 var player: CharacterBody3D
 var land_amount := 0.0
-var land_peak := 0.0      # fuerza del ultimo aterrizaje (0 a 1, segun la altura de la caida)
+var land_peak := 0.0      # intensidad del ultimo aterrizaje (0 a 1, segun la rapidez de caida)
 var land_t := 10.0        # tiempo desde que toco el suelo
+var land_len := 1.0       # cuanto dura el aterrizaje (s)
+var land_heavy := 0.0     # 0 salto normal, 1 caida considerable (posicion en LandLight/LandHeavy)
+var land_run := 0.0       # 0 parado, 1 corriendo al tocar el suelo
 var jump_t := 10.0        # tiempo desde el despegue (para la fase B)
 var jump_long := 0.0      # 0 salto corto y vertical, 1 salto largo (segun la rapidez al despegar)
 var prep_w := 0.0
@@ -173,22 +176,30 @@ func _on_jumped():
 	jump_t = 0.0
 	jump_long = clamp(player.movement.air_speed / player.movement.RUN, 0.0, 1.0)
 
-# Aterrizaje: baja rapido (0.08 s) y se levanta despacio; cuanto mas alta la caida, mas profundo y largo
+# Aterrizaje (guia de wacho): contacto, absorcion y recuperacion en una animacion normalizada (LandLight /
+# LandHeavy). La intensidad sale de la rapidez de caida: salto pequeno = ligero, corto y con poco peso;
+# salto normal = flexion moderada; caida considerable = mas flexion y recuperacion mas lenta.
+# Corriendo, las piernas siguen la zancada (solo baja un poco) y el torso y los brazos absorben.
 func _on_landed(amount: float):
-	land_peak = clamp(0.25 + amount * 0.9, 0.0, 1.0) if amount > 0.02 else 0.18
+	land_peak = clamp(amount, 0.0, 1.0)
 	land_t = 0.0
+	land_run = smoothstep(0.6, 2.5, player.movement.speed)
+	land_heavy = clamp((land_peak - 0.2) / 0.75, 0.0, 1.0)
+	land_len = lerp(0.35 + 0.75 * land_peak, 0.3 + 0.35 * land_peak, land_run)
 
 func _update_landing(d: float):
 	land_t += d
-	var down := 0.08
-	var up: float = 0.25 + 0.45 * land_peak
+	var k: float = clamp(land_t / land_len, 0.0, 1.0)
 	var w := 0.0
-	if land_t < down:
-		w = smoothstep(0.0, down, land_t)
-	elif land_t < down + up:
-		w = 1.0 - smoothstep(0.0, 1.0, (land_t - down) / up)
-	land_amount = land_peak * w
-	tree.set("parameters/Locomotion/Land/blend_amount", land_amount)
+	if land_t < land_len:
+		w = (0.35 + 0.65 * clamp(land_peak / 0.4, 0.0, 1.0)) * (1.0 - smoothstep(0.7, 1.0, k))
+	land_amount = w
+	tree.set("parameters/Locomotion/Land/blend_amount", w * (1.0 - 0.6 * land_run))
+	tree.set("parameters/Locomotion/LandUpper/blend_amount", w * 0.85 * land_run)
+	if w > 0.0:
+		for nm in ["Land", "LandUpper"]:
+			tree.set("parameters/Locomotion/%sStyle/blend_position" % nm, land_heavy)
+			tree.set("parameters/Locomotion/%sSeek/seek_request" % nm, k)
 
 func _go(state: String):
 	if state != current_state:

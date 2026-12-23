@@ -77,8 +77,7 @@ Referencia: Lara Croft en Tomb Raider 2013 a Shadow. Nada exagerado ni caricatur
 - Caminar (sin Shift): lento y relajado, brazos solo meciéndose a los lados, sin levantarlos.
 - Correr (Shift): codos un poco doblados y brazos un poco más arriba, como una carrera real.
 - Salto: ver "Guía del salto" (23 dic); reemplaza la idea de brazos girando en círculos.
-- Aterrizaje: nada de caer tieso; las rodillas se doblan para amortiguar y los brazos se abren,
-  más fuerte cuanto más alta la caída.
+- Aterrizaje: ver "Guía del aterrizaje" (23 dic); reemplaza la idea de rodillas dobladas y brazos abiertos.
 
 ## Guía del salto (la escribió wacho el 23 dic 2026; es la referencia para el salto)
 Reemplaza la idea anterior de "brazos extendidos que giran en círculos". Las animaciones anteriores le
@@ -150,6 +149,66 @@ Empieza cuando el personaje se acerca al suelo.
 - Signos: hips_x y spine_x negativos = inclinar hacia adelante (antes estaban al revés en correr y
   aterrizar; se corrigió). head_x compensa para seguir mirando al frente.
 
+## Guía del aterrizaje (la escribió wacho el 23 dic 2026; es la referencia para caer después de un salto)
+El aterrizaje debe comunicar el impacto, la absorción del peso corporal y la recuperación del equilibrio.
+Se divide en tres fases. Sigue a la fase D del salto (preparación para aterrizar).
+
+### Fase A. Primer contacto
+- Pies y tobillos: el contacto se hace con la parte delantera o media del pie, según la altura y la velocidad.
+  El talón baja de forma progresiva. El pie se adapta a la superficie. Evitar que ambos pies golpeen el suelo
+  de forma perfectamente simultánea.
+- Rodillas: empiezan a flexionarse justo después del contacto. Flexión progresiva que absorbe el impacto.
+  No deben quedar bloqueadas. Alineadas con los pies.
+- Cadera: baja acompañando la flexión de las piernas, se desplaza un poco hacia atrás y absorbe parte del
+  impacto con su propia flexión.
+
+### Fase B. Absorción (la que le da peso al aterrizaje)
+- Piernas: rodillas en su flexión máxima. La cadera se flexiona y acerca el torso a las piernas. Los tobillos
+  también absorben. Una pierna puede cargar un poco más de peso. Pies firmes en el suelo.
+- Pelvis: baja claramente, se desplaza hacia atrás y puede inclinarse un poco hacia la pierna que carga el peso.
+- Torso: inclinado hacia delante. La espalda se flexiona un poco pero mantiene una postura anatómica natural.
+  El pecho baja sin colapsar sobre las piernas.
+- Brazos: van hacia delante para compensar el torso. Codos flexionados. Las manos pueden separarse del cuerpo.
+  Un brazo un poco más adelante que el otro, para evitar simetría artificial.
+- Cabeza: sigue al torso hacia abajo. Mirada al frente y un poco hacia abajo. La cabeza no debe caer del todo.
+
+### Fase C. Recuperación
+- Piernas: las rodillas empiezan a extenderse. La pelvis recupera altura poco a poco. Los pies redistribuyen el
+  peso. La pierna adelantada puede empezar el siguiente paso.
+- Torso: vuelve a enderezarse, el pecho sube y la espalda recupera su postura natural.
+- Brazos: vuelven poco a poco a la posición de locomoción, sin brusquedad. Conservan algo de inercia del impacto.
+- Cabeza: vuelve a quedar estable, orientada en la dirección del movimiento.
+
+### Intensidad según el tipo de aterrizaje
+| Tipo | Cómo se ve |
+| --- | --- |
+| Salto pequeño | Aterrizaje ligero, casi sin interrupción. |
+| Salto normal | Flexión moderada de rodillas y cadera. |
+| Caída considerable | Mayor flexión, torso más inclinado y recuperación más lenta. |
+| Aterrizaje corriendo | Absorbe el impacto conservando el impulso y sigue con una zancada. |
+
+No hacen falta cuatro animaciones independientes: se pueden compartir poses y transiciones, pero la intensidad
+debe cambiar.
+
+### Cómo está hecho el aterrizaje (23 dic)
+- Animaciones (tools/build_character.gd, _land_pose): LandLight (salto normal) y LandHeavy (caída
+  considerable), de 1 s normalizado, con las mismas claves y distinta amplitud. Claves: 0 contacto con la
+  punta del pie derecho (viene adelantado de la fase D) y el izquierdo aún 5 cm arriba; 0.12 toca el
+  izquierdo y baja el talón derecho; 0.32 absorción máxima (cadera 14 % a 39 % más baja, pelvis atrás,
+  torso adelante, pelvis inclinada hacia la pierna derecha que carga más, brazos adelante con el izquierdo
+  más adelante, mirada un poco abajo); 0.58 se levanta con los brazos aún adelante (inercia); 0.82 casi
+  derecho con los brazos un poco atrás; 1 reposo. Pies apoyados con la misma IK de la marcha.
+- Intensidad = (rapidez de caída − 2) / 10. Salto normal en suelo plano ≈ 0.48; subir a un bloque de
+  0.8 m ≈ 0.2 (pequeño); caer 3 m ≈ 0.96.
+  - Posición LandLight→LandHeavy = (intensidad − 0.2) / 0.75.
+  - Duración = 0.35 + 0.75 × intensidad s (corriendo 0.3 + 0.35 × intensidad).
+  - Peso = 0.35 a 1 (el salto pequeño casi no interrumpe), se apaga en el último 30 %.
+- Corriendo (rapidez > 0.6, del todo a 2.5 m/s): Land (cuerpo entero) baja a 40 % y LandUpper (Blend2 con
+  filtro solo de torso, cabeza y brazos) sube a 85 %; las piernas siguen la zancada.
+- Lógica: si caía a más de 9 m/s frena un momento (0.25 a 0.6 s): a 30 % de la rapidez parado, a 75 %
+  corriendo (conserva el impulso).
+- Nivel de prueba: bloque bajo de 0.8 m en (9, 0, 3.2) para saltos pequeños.
+
 ## Personaje humano (paso 3, rehecho el 23 dic 2026)
 - Modelo: "Male Base Mesh" de orange-juice-games, CC0 1.0, en el repo de GitHub BoQsc/Godot-Male-Base-Mesh
   (también en la biblioteca de assets de Godot, probado en 4.3). Malla low poly con rig de Blender (metarig:
@@ -170,8 +229,7 @@ Empieza cuando el personaje se acerca al suelo.
   (antes sprint 7.4). Con piernas de 0.81 m no se puede correr más rápido sin que los pies patinen o el
   ritmo se vea acelerado.
 - Aire: ver "Cómo está hecho el salto" (la vuelta de brazos del principio se quitó).
-- Aterrizaje: Blend2 con la postura Land (cadera 38 % más baja, torso adelante, brazos abiertos al frente).
-  Peso: sube en 0.08 s y baja en 0.25 + 0.45 × fuerza s; fuerza = 0.25 + 0.9 × (caída) según la rapidez al caer.
+- Aterrizaje: ver "Cómo está hecho el aterrizaje".
 - Colgado: brazos abiertos 0.32 rad, manos a ±0.33 m; hang_down = 1.93 m (casi el 2.1 del principio).
 - El robot (RobotExpressive, CC0) se quitó del proyecto; queda en la historia de git.
 

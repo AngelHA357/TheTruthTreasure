@@ -38,6 +38,8 @@ func _ready():
 	]
 	for b in blocks:
 		_pillar(b[0], b[1])
+	# Bloque bajo (0.8 m) para saltos pequenos
+	_box(Vector3(9, 0.4, 3.2), Vector3(3, 0.8, 1.6), concrete)
 	var p = preload("res://player/player.tscn").instantiate()
 	p.position = Vector3(0, 1, 2)
 	add_child(p)

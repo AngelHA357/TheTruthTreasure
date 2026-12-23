@@ -28,6 +28,7 @@ var air_speed := 0.0        # rapidez con la que despego (limita el control aere
 var fall_speed := 0.0       # la mayor rapidez de caida desde el despegue
 var coyote := 0.0
 var heavy_land := 0.0       # tiempo que queda del aterrizaje fuerte (frena al personaje)
+var heavy_slow := 0.3       # cuanto de la rapidez deseada queda mientras dura
 var pivot_t := 0.0          # tiempo que queda del pivote al dar media vuelta corriendo
 var turn_rate := 0.0
 var lean := 0.0             # inclinacion hacia la curva
@@ -60,7 +61,7 @@ func ground_step(d: float, dir: Vector3, sprint: bool):
 		# Mientras no apunta hacia donde quieres ir, acelera menos
 		want *= lerp(0.25, 1.0, clamp(cos(diff), 0.0, 1.0))
 	if heavy_land > 0.0:
-		want *= 0.3
+		want *= heavy_slow
 	speed = move_toward(speed, want, (ACCEL if want > speed else DECEL) * d)
 	var f: Vector3 = body.forward()
 	body.velocity = Vector3(f.x * speed, 0.0, f.z * speed)
@@ -99,10 +100,12 @@ func start_jump():
 
 func land():
 	# Aterrizaje con peso: mas fuerte cuanto mas rapido caia
-	landed.emit(clamp((fall_speed - 2.0) / 10.0, 0.0, 1.0))
-	if fall_speed > 10.0:
-		heavy_land = 0.35
 	speed = min(speed, Vector2(body.velocity.x, body.velocity.z).length())
+	landed.emit(clamp((fall_speed - 2.0) / 10.0, 0.0, 1.0))
+	# Caida considerable: frena un momento (mas cuanto mas alta). Corriendo conserva casi todo el impulso.
+	if fall_speed > 9.0:
+		heavy_land = 0.25 + 0.35 * clamp((fall_speed - 9.0) / 6.0, 0.0, 1.0)
+		heavy_slow = 0.75 if speed > RUN * 0.6 else 0.3
 	fall_speed = 0.0
 
 func stop():
