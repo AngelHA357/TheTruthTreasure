@@ -11,6 +11,7 @@ func enter(info := {}):
 	player.edge = info.edge
 	player.wall_n = info.n
 	player.can_climb = player.detector.space_on_top(player.edge, player.wall_n)
+	player.reset_grips()
 	# El impulso con el que llegas hace que las piernas se balanceen al agarrarte
 	var v: Vector3 = player.velocity
 	player.swing_v = clamp(Vector3(v.x, 0, v.z).dot(-player.wall_n) * 1.2 - v.y * 0.3, -4.0, 6.0)

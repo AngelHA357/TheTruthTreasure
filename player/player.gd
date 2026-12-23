@@ -34,6 +34,14 @@ var swing := 0.0            # balanceo de las piernas colgado
 var swing_v := 0.0
 var shimmy_phase := 0.0
 var shimmy_dir := 0.0
+# Colgado: puntos de agarre de cada mano en el borde (mundo) y como va el desplazamiento lateral
+var grip_l := Vector3.ZERO
+var grip_r := Vector3.ZERO
+var hand_lift_l := 0.0      # 0 agarrada, 1 en el aire yendo al siguiente punto
+var hand_lift_r := 0.0
+var shimmy_lean := 0.0      # transferencia de peso hacia donde va (-1 a 1)
+var hang_drop := 0.0        # cuanto mas bajo (+) o alto (-) cuelga segun la separacion de las manos (m)
+var hang_vel := 0.0         # rapidez lateral del cuerpo colgado (m/s, + = derecha)
 var climb_t := 0.0          # avance de la subida (0 a 1)
 var prep_k := 0.0           # avance de la preparacion del salto (0 a 1)
 var fall_unsupported := false  # la caida empezo al perder el apoyo (no al bajar de un salto)
@@ -90,7 +98,18 @@ func forward(a: float = facing) -> Vector3:
 	return Vector3(-sin(a), 0, -cos(a))
 
 func hang_pos() -> Vector3:
-	return edge + wall_n * HANG_OUT - Vector3.UP * hang_down
+	return edge + wall_n * HANG_OUT - Vector3.UP * (hang_down + hang_drop)
+
+# Pone las manos a cada lado del punto del borde frente al cuerpo
+func reset_grips():
+	var right := (-wall_n).cross(Vector3.UP)
+	grip_l = edge - right * visual.hand_spread
+	grip_r = edge + right * visual.hand_spread
+	hand_lift_l = 0.0
+	hand_lift_r = 0.0
+	shimmy_lean = 0.0
+	hang_vel = 0.0
+	hang_drop = 0.0
 
 func wall_facing() -> float:
 	return atan2(wall_n.x, wall_n.z)

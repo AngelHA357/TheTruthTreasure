@@ -4,7 +4,7 @@ extends Node3D
 #   Locomotion: Idle / Walk / Run mezclados por rapidez (+ aterrizaje y preparacion del salto)
 #   Air:        salto: despegue, vuelo y preparacion para aterrizar
 #   Fall:       caida: perdida de apoyo, caida libre con correcciones y preparacion para aterrizar
-#   Hang:       colgado, balanceo de piernas y moverse de lado (BlendSpace2D)
+#   Hang:       colgado: reposo con movimiento sutil, balanceo y cuerpo de lado por partes con retraso
 #   Climb:      subida del borde; el tiempo lo pone la logica (player.climb_t), no el reloj
 # La escena y las animaciones las genera tools/build_character.gd.
 
@@ -42,6 +42,7 @@ var playback: AnimationNodeStateMachinePlayback
 @onready var arms_ik: SkeletonModifier3D = skeleton.get_node("ArmsIK")
 @onready var legs_ik: SkeletonModifier3D = skeleton.get_node("LegsIK")
 var hand_w := 0.0
+var hang_debug := Vector3.ZERO   # torso, pelvis, piernas (para pruebas)
 var brace_w := 0.0
 var ground_w := 0.0
 
@@ -75,17 +76,14 @@ func update_visual(d: float):
 			_update_air(d, mv)
 		"hang":
 			_go("Hang")
-			var side: float = player.shimmy_dir
-			var cur: Vector2 = tree.get("parameters/Hang/blend_position")
-			var want := Vector2(side, clamp(player.swing, -1.0, 1.0))
-			cur.x = move_toward(cur.x, want.x, 8.0 * d)
-			cur.y = want.y
-			tree.set("parameters/Hang/blend_position", cur)
+			_update_hang(d)
 		"climb":
 			_go("Climb")
 			tree.set("parameters/Climb/Seek/seek_request", player.climb_t * CLIMB_LENGTH)
 	prep_w = want_prep if want_prep > prep_w else move_toward(prep_w, 0.0, 10.0 * d)
 	tree.set("parameters/Locomotion/Prep/blend_amount", prep_w)
+	if mode != "hang":
+		_reset_chain()
 	if mode != "air":
 		preland_w = 0.0
 		in_fall = false
@@ -119,26 +117,21 @@ func _update_ik(d: float, mode: String):
 	var right := (-wall_n).cross(Vector3.UP)
 	var up := Vector3.UP
 	if hand_w > 0.0:
-		var reach_l := -hand_spread
-		var reach_r := hand_spread
-		var lift_l := 0.0
-		var lift_r := 0.0
-		if player.shimmy_dir != 0.0 and mode == "hang":
-			# Mano sobre mano: una se adelanta mientras la otra sigue apoyada
-			var s := sin(player.shimmy_phase)
-			var sd: float = player.shimmy_dir
-			reach_l += 0.16 * sd * max(s, 0.0) - 0.08 * sd
-			reach_r += 0.16 * sd * max(-s, 0.0) - 0.08 * sd
-			lift_l = 0.07 * max(s, 0.0)
-			lift_r = 0.07 * max(-s, 0.0)
-		var base: Vector3 = player.edge + wall_n * 0.04 - up * WRIST_BELOW_EDGE
-		arms_ik.target_l = base + right * reach_l + up * lift_l
-		arms_ik.target_r = base + right * reach_r + up * lift_r
+		# Cada mano en su punto de agarre; la que se mueve se despega un poco del borde (arriba y afuera)
+		var off: Vector3 = wall_n * 0.04 - up * WRIST_BELOW_EDGE
+		var ll: float = player.hand_lift_l
+		var lr: float = player.hand_lift_r
+		arms_ik.target_l = player.grip_l + off + (up * 0.07 + wall_n * 0.05) * ll
+		arms_ik.target_r = player.grip_r + off + (up * 0.07 + wall_n * 0.05) * lr
 		var shoulder: Vector3 = player.global_position + up * (hang_down - 0.6)
 		arms_ik.pole_l = shoulder - right * 1.5 + wall_n * 1.0
 		arms_ik.pole_r = shoulder + right * 1.5 + wall_n * 1.0
 	arms_ik.weight_l = hand_w
 	arms_ik.weight_r = hand_w
+	# Dedos: rodean el borde al agarrar; se abren un poco antes de llegar a un punto nuevo
+	var grip := hand_w
+	arms_ik.curl_l = lerp(0.15, 1.0, grip) * (1.0 - 0.8 * smoothstep(0.0, 0.6, player.hand_lift_l if mode == "hang" else 0.0))
+	arms_ik.curl_r = lerp(0.15, 1.0, grip) * (1.0 - 0.8 * smoothstep(0.0, 0.6, player.hand_lift_r if mode == "hang" else 0.0))
 	if brace_w > 0.01:
 		var feet: Vector3 = player.global_position + up * 0.25
 		var hit: Dictionary = player.detector.ray(feet + wall_n * 0.2, feet - wall_n * 1.0)
@@ -146,8 +139,12 @@ func _update_ik(d: float, mode: String):
 			brace_w = 0.0
 		else:
 			var spot: Vector3 = hit.position + wall_n * 0.08
-			legs_ik.target_l = spot - right * 0.13
-			legs_ik.target_r = spot + right * 0.13
+			# Los pies apoyados en la pared tambien van con retraso (el ultimo eslabon de la cadena) y se
+			# acomodan un poco aunque no se mueva; uno queda un poco mas alto que el otro
+			hang_t += d
+			var lag: float = x_leg if mode == "hang" else 0.0
+			legs_ik.target_l = spot + right * (-0.13 + lag) + up * (0.04 + 0.015 * sin(hang_t * 1.3))
+			legs_ik.target_r = spot + right * (0.13 + 0.8 * lag) + up * 0.01 * sin(hang_t * 0.9 + 1.0)
 			legs_ik.pole_dir = up * 0.5 - wall_n * 0.5
 			legs_ik.pole_out = right * 0.25
 	if brace_w > 0.01:
@@ -203,6 +200,61 @@ func _update_air(d: float, _mv):
 	tree.set("parameters/Air/TakeoffSeek/seek_request", tk * TAKEOFF_TIME)
 	tree.set("parameters/Air/Takeoff/blend_amount", 1.0 - smoothstep(TAKEOFF_TIME, TAKEOFF_TIME * 2.2, jump_t))
 	tree.set("parameters/Air/PreLand/blend_amount", preland_w)
+
+# ---------------- Colgado: retraso entre partes del cuerpo ----------------
+# Movimiento secundario e inercia (guia de wacho): primero los hombros (van con las manos), despues la caja
+# toracica, luego la pelvis y al final las piernas, que se balancean un poco. Cada parte sigue a la anterior
+# con un resorte amortiguado (posiciones laterales en metros, + = derecha); la diferencia entre una parte y
+# la siguiente es cuanto se "atrasa" y mezcla HangLeanR / HangLeanL en esa zona.
+var x_sh := 0.0
+var hang_t := 0.0
+var x_rib := 0.0
+var v_rib := 0.0
+var x_pel := 0.0
+var v_pel := 0.0
+var x_leg := 0.0
+var v_leg := 0.0
+
+func _spring(x: float, v: float, target: float, w: float, z: float, d: float) -> Array:
+	var a := w * w * (target - x) - 2.0 * z * w * v
+	v += a * d
+	x += v * d
+	return [x, v]
+
+func _reset_chain():
+	x_sh = 0.0
+	x_rib = 0.0
+	x_pel = 0.0
+	x_leg = 0.0
+	v_rib = 0.0
+	v_pel = 0.0
+	v_leg = 0.0
+
+func _update_hang(d: float):
+	x_sh += player.hang_vel * d
+	var r := _spring(x_rib, v_rib, x_sh, 16.0, 1.0, d)
+	x_rib = r[0]
+	v_rib = r[1]
+	r = _spring(x_pel, v_pel, x_rib, 9.0, 0.8, d)
+	x_pel = r[0]
+	v_pel = r[1]
+	r = _spring(x_leg, v_leg, x_pel, 5.0, 0.32, d)
+	x_leg = r[0]
+	v_leg = r[1]
+	# Que no se acumule: todo queda relativo a los hombros
+	x_rib -= x_sh
+	x_pel -= x_sh
+	x_leg -= x_sh
+	x_sh = 0.0
+	var lean: float = player.shimmy_lean
+	var torso: float = clamp(-x_rib / 0.12 + 0.35 * lean, -1.0, 1.0)
+	var pelvis: float = clamp(-x_pel / 0.22 + 0.2 * lean, -1.0, 1.0)
+	var legs: float = clamp((x_pel - x_leg) / 0.1, -1.0, 1.0)
+	var swing: float = clamp(player.swing, -1.0, 1.0)
+	for z in [["Swing", swing], ["Torso", torso], ["Pelvis", pelvis], ["Legs", legs]]:
+		tree.set("parameters/Hang/%sPos/blend_amount" % z[0], maxf(z[1], 0.0))
+		tree.set("parameters/Hang/%sNeg/blend_amount" % z[0], maxf(-z[1], 0.0))
+	hang_debug = Vector3(torso, pelvis, legs)
 
 func _on_jumped():
 	land_t = 10.0

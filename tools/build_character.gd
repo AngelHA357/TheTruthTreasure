@@ -46,7 +46,7 @@ const REST := {
 	# usados por la caida: piernas abiertas (thz) y giradas (thy), torso y cabeza de lado,
 	# hombros que suben (sl), munecas (wr) y cabeza girada (head_y)
 	"thz_l": 0.0, "thz_r": 0.0, "thy_l": 0.0, "thy_r": 0.0, "spine_z": 0.0, "head_z": 0.0, "head_y": 0.0,
-	"sl_l": 0.0, "sl_r": 0.0, "wr_l": 0.0, "wr_r": 0.0,
+	"sl_l": 0.0, "sl_r": 0.0, "wr_l": 0.0, "wr_r": 0.0, "hips_lat": 0.0,
 }
 
 var sk: Skeleton3D
@@ -117,12 +117,11 @@ func _initialize():
 	lib.add_animation("FreeFall", _clip(FALL_CYCLE, 240, func(p): return _freefall_pose(p), true))
 	lib.add_animation("LandLight", _clip(1.0, 30, func(p): return _land_pose(p, 0.0), false))
 	lib.add_animation("LandHeavy", _clip(1.0, 30, func(p): return _land_pose(p, 1.0), false))
-	lib.add_animation("Hang", _clip(1.0, 1, func(_p): return _hang_pose(0.0, 0.0, 0.0), true))
-	lib.add_animation("HangSwingFwd", _clip(1.0, 1, func(_p): return _hang_pose(1.0, 0.0, 0.0), true))
-	lib.add_animation("HangSwingBack", _clip(1.0, 1, func(_p): return _hang_pose(-1.0, 0.0, 0.0), true))
-	var shimmy_period := TAU / (1.2 * 6.0)
-	lib.add_animation("ShimmyRight", _clip(shimmy_period, 24, func(p): return _hang_pose(0.0, 1.0, sin(TAU * p)), true))
-	lib.add_animation("ShimmyLeft", _clip(shimmy_period, 24, func(p): return _hang_pose(0.0, -1.0, sin(TAU * p)), true))
+	for hv in [["Hang", 0.0, 0.0], ["HangSwingFwd", 1.0, 0.0], ["HangSwingBack", -1.0, 0.0],
+			["HangLeanR", 0.0, 1.0], ["HangLeanL", 0.0, -1.0]]:
+		var sw: float = hv[1]
+		var ln: float = hv[2]
+		lib.add_animation(hv[0], _clip(HANG_CYCLE, 72, func(p): return _hang_pose(p, sw, ln), true))
 	lib.add_animation("ClimbUp", _clip(1.35, 40, func(p): return _climb_pose(p), false))
 	var speeds := {"Walk": _gait_speed(false), "Run": _gait_speed(true)}
 	print("velocidades naturales (ciclo de 1 s): ", speeds, " medidas: ", _natural_speed(lib.get_animation("Walk")), " ", _natural_speed(lib.get_animation("Run")))
@@ -313,14 +312,40 @@ func _build_tree(speeds: Dictionary) -> AnimationNodeStateMachine:
 	fall.connect_node("PreLand", 1, "PreLandPose")
 	fall.connect_node("output", 0, "PreLand")
 	sm.add_node("Fall", fall, Vector2(450, 300))
-	var hang := AnimationNodeBlendSpace2D.new()
-	hang.min_space = Vector2(-1, -1)
-	hang.max_space = Vector2(1, 1)
-	hang.add_blend_point(_anim("moves/Hang"), Vector2(0, 0))
-	hang.add_blend_point(_anim("moves/HangSwingFwd"), Vector2(0, 1))
-	hang.add_blend_point(_anim("moves/HangSwingBack"), Vector2(0, -1))
-	hang.add_blend_point(_anim("moves/ShimmyLeft"), Vector2(-1, 0))
-	hang.add_blend_point(_anim("moves/ShimmyRight"), Vector2(1, 0))
+	# Colgado: reposo + balanceo (adelante / atras) + cuerpo de lado por partes. Cada par de Blend2 mezcla
+	# HangLeanR (amount +) o HangLeanL (amount -) solo en su zona: Torso, Pelvis o Legs. human_character.gd
+	# les da valores con retraso (hombros -> caja toracica -> pelvis -> piernas).
+	var hang := AnimationNodeBlendTree.new()
+	hang.add_node("Idle", _anim("moves/Hang"), Vector2(0, 0))
+	var zones := {
+		"Swing": [],
+		"Torso": ["spine.001", "spine.002", "spine.003", "spine.004", "spine.005", "shoulder.L", "shoulder.R"],
+		"Pelvis": ["spine"],
+		"Legs": ["thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R"],
+	}
+	var prev_h := "Idle"
+	var hx := 220
+	for z in zones:
+		for side in ["Pos", "Neg"]:
+			var anim_name := ""
+			if z == "Swing":
+				anim_name = "HangSwingFwd" if side == "Pos" else "HangSwingBack"
+			else:
+				anim_name = "HangLeanR" if side == "Pos" else "HangLeanL"
+			var bl := AnimationNodeBlend2.new()
+			bl.sync = true
+			if not zones[z].is_empty():
+				bl.filter_enabled = true
+				for b in zones[z]:
+					bl.set_filter_path(NodePath(SKEL + ":" + b), true)
+			var nm: String = z + side
+			hang.add_node(nm + "Anim", _anim("moves/" + anim_name), Vector2(hx, 200))
+			hang.add_node(nm, bl, Vector2(hx, 0))
+			hang.connect_node(nm, 0, prev_h)
+			hang.connect_node(nm, 1, nm + "Anim")
+			prev_h = nm
+			hx += 220
+	hang.connect_node("output", 0, prev_h)
 	sm.add_node("Hang", hang, Vector2(700, 100))
 	var climb := AnimationNodeBlendTree.new()
 	climb.add_node("ClimbUp", _anim("moves/ClimbUp"), Vector2(0, 0))
@@ -700,47 +725,67 @@ const FALL_START := 0.45     # perdida de apoyo (s)
 func _wave(ph: float, n: float, phase: float) -> float:
 	return sin(TAU * n * ph + phase)
 
-# B. Caida libre: cada extremidad hace pequenas correcciones con su propio ritmo (dos ondas de periodos
-# distintos, entre 0.7 y 2.7 s), asi no hay un patron repetido ni brazos que "nadan".
-# La asimetria de piernas (derecha adelante y doblada, izquierda atras y mas estirada) cambia despacio.
+# B. Caida libre. Movimiento secundario con retraso entre articulaciones (guia de wacho, "Movimiento
+# secundario e inercia"): el torso hace pequenas correcciones de equilibrio con oscilaciones controladas
+# (periodos de 0.9 a 2.7 s, sin azar) y el resto las sigue con retraso: brazos 0.10 s, pelvis 0.12 s,
+# piernas 0.25 s; la cabeza compensa para seguir mirando al suelo. Los brazos ademas hacen su propia
+# correccion lenta, y la asimetria de piernas (derecha adelante y doblada, izquierda atras y mas estirada)
+# cambia despacio en el ciclo.
 func _freefall_pose(ph: float) -> Dictionary:
 	var p: Dictionary = REST.duplicate()
+	# Conductores del torso, evaluados con un retraso dado (s)
+	var twist := func(delay: float) -> float:
+		var q := ph - delay / FALL_CYCLE
+		return 0.05 * _wave(q, 3.0, 2.4) + 0.02 * _wave(q, 7.0, 1.0)
+	var roll := func(delay: float) -> float:
+		var q := ph - delay / FALL_CYCLE
+		return 0.045 * _wave(q, 5.0, 1.3) + 0.015 * _wave(q, 3.0, 0.2)
+	var pitch := func(delay: float) -> float:
+		var q := ph - delay / FALL_CYCLE
+		return 0.04 * _wave(q, 4.0, 0.1) + 0.015 * _wave(q, 9.0, 1.6)
 	var w := func(n: float, phase: float) -> float: return _wave(ph, n, phase)
-	var asym: float = 0.55 + 0.45 * w.call(1.0, 0.4)
-	# Pelvis: centro del equilibrio, correcciones pequenas
-	p.hips_twist = 0.05 * w.call(3.0, 0.5) + 0.02 * w.call(7.0, 2.2)
-	p.hips_roll = 0.04 * w.call(4.0, 1.9)
-	p.hips_x = -0.04 + 0.03 * w.call(5.0, 2.8)
-	# Torso: responde a la pelvis y a las extremidades, sin ser una pieza rigida
-	p.spine_x = -0.05 + 0.04 * w.call(4.0, 0.1) + 0.015 * w.call(9.0, 1.6)
-	p.spine_y = 0.05 * w.call(3.0, 2.4) - 0.6 * p.hips_twist
-	p.spine_z = 0.04 * w.call(5.0, 1.3) - 0.5 * p.hips_roll
-	p.sl_l = 0.03 + 0.03 * w.call(6.0, 0.8)
-	p.sl_r = 0.04 + 0.03 * w.call(5.0, 2.7)
-	# Cabeza: estable respecto al entorno, mirando a la zona de aterrizaje
-	_gaze(p, -0.14 + 0.02 * w.call(6.0, 0.9))
+	var asym: float = 0.55 + 0.45 * _wave(ph, 1.0, 0.4)
+	# Torso (conduce)
+	p.spine_y = twist.call(0.0)
+	p.spine_z = roll.call(0.0)
+	p.spine_x = -0.05 + pitch.call(0.0)
+	# Pelvis: sigue al torso 0.12 s despues, en sentido contrario y mas chica
+	p.hips_twist = -0.5 * twist.call(0.12)
+	p.hips_roll = -0.5 * roll.call(0.12)
+	p.hips_x = -0.04 + 0.6 * pitch.call(0.12)
+	# Hombros: suben un poco de forma asimetrica, siguiendo la inclinacion del torso
+	p.sl_l = 0.03 + 0.5 * roll.call(0.08)
+	p.sl_r = 0.04 - 0.5 * roll.call(0.08)
+	# Cabeza: compensa el giro y la inclinacion del torso y mira a la zona de aterrizaje
+	_gaze(p, -0.14 - 0.4 * pitch.call(0.05))
 	p.head_y = -0.7 * (p.spine_y + p.hips_twist)
-	p.head_z = -0.6 * (p.spine_z + p.hips_roll) + 0.02 * w.call(3.0, 1.1)
-	# Piernas: separadas, rodillas a medio doblar, nunca paralelas
-	p.th_r = 0.30 + 0.25 * asym + 0.06 * w.call(5.0, 0.3) - p.hips_x
-	p.kn_r = -0.55 - 0.35 * asym + 0.07 * w.call(7.0, 1.2)
-	p.th_l = 0.16 - 0.24 * asym + 0.06 * w.call(4.0, 2.0) - p.hips_x
-	p.kn_l = -0.32 - 0.18 * (1.0 - asym) + 0.07 * w.call(6.0, 0.7)
-	p.thz_l = 0.20 + 0.05 * w.call(3.0, 0.9)
-	p.thz_r = 0.18 + 0.05 * w.call(5.0, 2.2)
-	p.thy_l = 0.08 * w.call(3.0, 1.7)
-	p.thy_r = 0.08 * w.call(4.0, 0.2)
-	p.ft_l = -0.30 + 0.10 * w.call(6.0, 1.0)
-	p.ft_r = -0.25 + 0.10 * w.call(7.0, 2.5)
-	# Brazos: separados del torso, codos entre ~20 y 45 grados, pequenos movimientos irregulares
-	p.shz_l = 0.74 + 0.10 * w.call(3.0, 0.6) + 0.05 * w.call(8.0, 1.4)
-	p.shz_r = 0.78 + 0.10 * w.call(4.0, 2.1) + 0.05 * w.call(9.0, 0.2)
-	p.sh_r = 0.15 + 0.20 * w.call(3.0, 1.0) + 0.08 * w.call(7.0, 2.0)
-	p.sh_l = -0.05 + 0.18 * w.call(4.0, 2.6) + 0.08 * w.call(9.0, 0.5)
-	p.el_l = 0.55 + 0.15 * w.call(5.0, 1.8) + 0.06 * w.call(11.0, 0.3)
-	p.el_r = 0.50 + 0.15 * w.call(6.0, 0.4) + 0.06 * w.call(10.0, 2.2)
-	p.wr_l = 0.15 * w.call(7.0, 1.1)
-	p.wr_r = 0.15 * w.call(8.0, 2.9)
+	p.head_z = -0.6 * (p.spine_z + p.hips_roll)
+	# Piernas: siguen a la pelvis 0.25 s despues; muslos y rodillas absorben el cambio
+	var lt: float = twist.call(0.25)
+	var lr: float = roll.call(0.25)
+	var lp: float = pitch.call(0.25)
+	p.th_r = 0.30 + 0.25 * asym - 1.2 * lp - p.hips_x
+	p.kn_r = -0.55 - 0.35 * asym + 1.4 * lp
+	p.th_l = 0.16 - 0.24 * asym - 0.9 * lp - p.hips_x
+	p.kn_l = -0.32 - 0.18 * (1.0 - asym) + 1.2 * lp
+	p.thz_l = 0.20 + 1.0 * lr
+	p.thz_r = 0.18 - 1.0 * lr
+	p.thy_l = 1.5 * lt
+	p.thy_r = -1.5 * lt
+	p.ft_l = -0.30 + 2.0 * pitch.call(0.35)
+	p.ft_r = -0.25 + 2.0 * roll.call(0.35)
+	# Brazos: separados, codos entre ~20 y 45 grados. Reaccionan al torso 0.10 s despues (al inclinarse
+	# a un lado, el brazo del otro lado sube) y hacen una correccion lenta propia; los codos la absorben.
+	var ar: float = roll.call(0.10)
+	var at: float = twist.call(0.10)
+	p.shz_l = 0.74 + 1.6 * ar + 0.06 * w.call(2.0, 0.6)
+	p.shz_r = 0.78 - 1.6 * ar + 0.06 * w.call(3.0, 2.1)
+	p.sh_r = 0.15 + 2.5 * at + 0.12 * w.call(2.0, 1.0)
+	p.sh_l = -0.05 - 2.5 * at + 0.12 * w.call(3.0, 2.6)
+	p.el_l = 0.55 + 2.0 * ar + 0.10 * w.call(2.0, 1.8)
+	p.el_r = 0.50 - 2.0 * ar + 0.10 * w.call(3.0, 0.4)
+	p.wr_l = 2.0 * roll.call(0.18)
+	p.wr_r = -2.0 * twist.call(0.18)
 	return p
 
 static func _mix_pose(a: Dictionary, b: Dictionary, k: float, keys: Array) -> void:
@@ -774,34 +819,74 @@ func _fall_start_pose(t: float) -> Dictionary:
 	p.hips_twist = lerp(0.0, float(f.hips_twist), t) + 0.04 * bump
 	return p
 
-func _hang_pose(sw: float, side: float, s: float) -> Dictionary:
+# ---------------- Colgado (guia del shimmy de wacho, 23 dic) ----------------
+# Todas las animaciones de colgado son ciclos de HANG_CYCLE s con el mismo movimiento secundario
+# (respiracion, hombros, pelvis, piernas, cabeza que explora), asi se mezclan sin perderlo.
+#   ph = fase 0-1 del ciclo; sw = balanceo de piernas (-1 atras, 1 adelante);
+#   lean = cuerpo desplazado de lado: +1 = hombros a la derecha de la pelvis y piernas atrasadas a la
+#   izquierda (lo que pasa al moverse a la derecha). human_character.gd mezcla torso, pelvis y piernas por
+#   separado y con retraso (hombros -> caja toracica -> pelvis -> piernas).
+# Los brazos los pone la IK en el borde; aqui solo dan la direccion de partida.
+const HANG_CYCLE := 6.0
+
+func _hang_pose(ph: float, sw: float, lean: float) -> Dictionary:
 	var p: Dictionary = REST.duplicate()
-	var sp := s if side != 0.0 else 0.0
-	p.spine_x = 0.05 + sw * 0.12
-	p.hips_x = -sw * 0.2
-	p.head_x = 0.3
-	p.th_l = 0.12 + sw * 0.8 + 0.12 * sp
-	p.th_r = 0.04 + sw * 0.65 - 0.12 * sp
-	p.kn_l = -0.25 - absf(sw) * 0.5
-	p.kn_r = -0.15 - absf(sw) * 0.4
-	p.ft_l = -0.45
-	p.ft_r = -0.4
+	var w := func(n: float, phase: float) -> float: return _wave(ph, n, phase)
+	var breath: float = w.call(4.0, 0.0)          # respiracion (1.5 s)
+	# Torso cerca de la pared y un poco hacia delante; hombros elevados y no del todo parejos
+	p.spine_x = -0.06 + 0.015 * breath + sw * 0.12
+	p.spine_y = 0.02 * w.call(1.0, 0.8)
+	p.spine_z = 0.015 * w.call(2.0, 2.0)
+	p.sl_l = 0.14 + 0.02 * breath + 0.015 * w.call(3.0, 1.0)
+	p.sl_r = 0.12 + 0.02 * breath + 0.015 * w.call(2.0, 2.5)
+	# Pelvis un poco separada de la pared, relajada, con una pequena inclinacion de lado
+	p.hips_z = 0.03
+	p.hips_x = 0.04 - sw * 0.2
+	p.hips_roll = 0.03 + 0.015 * w.call(1.0, 1.7)
+	p.hips_twist = 0.02 * w.call(1.0, 0.2)
+	# Cabeza hacia el recorrido, mirando el borde, con pequenos movimientos de exploracion
+	p.head_x = 0.3 + 0.04 * w.call(2.0, 0.6)
+	p.head_y = 0.18 * w.call(1.0, 2.9)
+	p.head_z = 0.03 * w.call(1.0, 0.3)
+	# Piernas colgando, rodillas un poco dobladas, una mas adelantada, pies no paralelos
+	p.th_l = 0.12 + sw * 0.8 + 0.03 * w.call(2.0, 1.2)
+	p.th_r = 0.02 + sw * 0.65 + 0.03 * w.call(3.0, 0.4)
+	p.kn_l = -0.25 - absf(sw) * 0.5 + 0.03 * w.call(2.0, 2.2)
+	p.kn_r = -0.15 - absf(sw) * 0.4 + 0.03 * w.call(3.0, 1.9)
+	p.thz_l = 0.04
+	p.thz_r = 0.02
+	p.thy_l = 0.08
+	p.thy_r = -0.04
+	p.ft_l = -0.45 + 0.05 * w.call(3.0, 0.1)
+	p.ft_r = -0.38 + 0.05 * w.call(2.0, 1.4)
+	# Brazos arriba (la IK los lleva a las manos en el borde)
 	p.sh_l = PI - 0.15
 	p.sh_r = PI - 0.15
-	p.el_l = 0.05
-	p.el_r = 0.05
+	p.el_l = 0.1
+	p.el_r = 0.1
 	p.shz_l = HANG_SPREAD
 	p.shz_r = HANG_SPREAD
-	if side != 0.0:
-		var m_l: float = max(s, 0.0)
-		var m_r: float = max(-s, 0.0)
-		var lead_l := side < 0.0
-		p.shz_l += (0.25 if lead_l else -0.15) * m_l
-		p.shz_r += (0.25 if not lead_l else -0.15) * m_r
-		p.sh_l -= 0.12 * m_l
-		p.sh_r -= 0.12 * m_r
-		p.el_l += 0.25 * m_l
-		p.el_r += 0.25 * m_r
+	# Cuerpo desplazado de lado (signo + = moviendose a la derecha)
+	if lean != 0.0:
+		var k := lean
+		# Torso: se inclina un poco hacia el lado, el hombro de adelante avanza y el de atras carga mas peso
+		p.spine_z += -0.05 * k
+		p.spine_y += 0.06 * k
+		p.head_y += 0.25 * k
+		p.sl_l += 0.06 * k
+		p.sl_r -= 0.04 * k
+		# Pelvis: atrasada y girada; cuelga de los hombros como un pendulo, asi que al inclinarse se corre
+		# hacia el otro lado y los hombros quedan donde estaban
+		p.hips_roll += -0.12 * k
+		p.hips_lat += -0.065 * k
+		p.hips_twist += 0.04 * k
+		# Piernas: atrasadas hacia el otro lado, una rodilla mas doblada
+		p.thz_l += 0.16 * k
+		p.thz_r -= 0.16 * k
+		p.kn_l += -0.12 * maxf(k, 0.0)
+		p.kn_r += -0.12 * maxf(-k, 0.0)
+		p.th_l += 0.05 * k
+		p.th_r -= 0.05 * k
 	return p
 
 const CLIMB_ARMS := {
@@ -868,6 +953,7 @@ func _bone_locals(p: Dictionary) -> Dictionary:
 		if n == "spine":
 			origin.y += p.hips_y
 			origin.z += p.hips_z
+			origin.x += p.hips_lat
 		var basis := rest.basis
 		if MAP.has(n):
 			basis = J[MAP[n].j] * align[n] * rest.basis

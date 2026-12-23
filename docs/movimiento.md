@@ -79,6 +79,8 @@ Referencia: Lara Croft en Tomb Raider 2013 a Shadow. Nada exagerado ni caricatur
 - Salto: ver "Guía del salto" (23 dic); reemplaza la idea de brazos girando en círculos.
 - Aterrizaje: ver "Guía del aterrizaje" (23 dic); reemplaza la idea de rodillas dobladas y brazos abiertos.
 - Caída en el aire: ver "Guía de la caída" (23 dic).
+- Colgado y movimiento lateral colgado (shimmy): ver "Guía del shimmy" (23 dic).
+- Para todo: retraso entre articulaciones, ver "Movimiento secundario e inercia" (23 dic).
 
 ## Guía del salto (la escribió wacho el 23 dic 2026; es la referencia para el salto)
 Reemplaza la idea anterior de "brazos extendidos que giran en círculos". Las animaciones anteriores le
@@ -277,8 +279,8 @@ deja de hacer correcciones al azar y se prepara para absorber el impacto.
   brazo derecho primero (0–55 %), izquierdo después (20–85 %), piernas (5–90 %), torso y cabeza (10–100 %),
   con hombros un poco atrás y la columna un poco extendida a mitad. Se apaga hacia la caída libre entre 0.3 y
   0.6 s. Si viene de un salto no se usa (ya estaba en el aire).
-- B. FreeFall (ciclo de 8 s): cada articulación suma dos ondas de periodos distintos (0.7 a 2.7 s), así no se
-  ve un patrón ni brazos que "nadan". Piernas abiertas 0.2 rad, rodillas a medio doblar; la asimetría
+- B. FreeFall (ciclo de 8 s): oscilaciones controladas del torso que siguen brazos, pelvis y piernas con
+  retraso (ver "Cómo está hecho el colgado y el shimmy"); así no se ve un patrón ni brazos que "nadan". Piernas abiertas 0.2 rad, rodillas a medio doblar; la asimetría
   (derecha adelante y doblada, izquierda atrás y más estirada) cambia despacio en el ciclo. Codos 0.35–0.8 rad
   (20–45°), brazos abiertos ~0.75 rad, muñecas y hombros (clavículas) con pequeñas correcciones. Pelvis gira e
   inclina poco; torso compensa; cabeza compensa el giro del torso y mira abajo.
@@ -289,6 +291,92 @@ deja de hacer correcciones al azar y se prepara para absorber el impacto.
   0.4 + 0.26 × rapidez m y está completa a 0.1 + 0.07 × rapidez m, y sube como mucho 5 por segundo.
 - Prueba: caída de 6.7 m desde el pilar alto: dura ~0.8 s (gravedad de bajada 21 m/s²), así que la caída
   libre se ve poco tiempo a velocidad real.
+
+## Guía del shimmy (la escribió wacho el 23 dic 2026; es la referencia para estar colgado y moverse de lado)
+Desplazarse de lado colgado no es mover los brazos por turnos con el resto del cuerpo quieto: es un movimiento
+coordinado de manos, hombros, torso, pelvis y piernas. El personaje aguanta su peso con los brazos mientras
+desplaza su centro de gravedad de lado para alcanzar un nuevo punto de agarre. Debe sentirse esfuerzo físico,
+equilibrio y continuidad.
+
+### Fase A. Reposo colgado
+- Brazos: extendidos en parte, nunca bloqueados; codos con ligera flexión; hombros elevados porque el cuerpo
+  cuelga de ellos; manos sujetan el borde con firmeza; muñecas alineadas con los antebrazos; dedos rodean
+  la superficie.
+- Torso: relativamente cerca de la pared, ligera inclinación hacia delante, pecho hacia la superficie,
+  hombros no perfectamente alineados.
+- Pelvis: un poco separada de la pared, relajada, no alineada del todo con los hombros, puede inclinarse un
+  poco de lado.
+- Piernas: cuelgan bajo la pelvis, rodillas un poco flexionadas, una pierna un poco más adelantada, pies no
+  paralelos, tobillos relajados.
+- Cabeza: orientada hacia el recorrido, pequeños movimientos de exploración, no inmóvil.
+- Aun sin moverse hay movimiento secundario sutil: respiración, pequeños ajustes de hombros, piernas y pelvis.
+
+### Fase B. Inicio del desplazamiento (ejemplo: hacia la derecha)
+Empieza con una transferencia de peso, no con un brazo que se estira solo. Breve pero visible.
+- Torso y pelvis: el torso se inclina un poco a la derecha y la pelvis lo acompaña; el hombro derecho se
+  acerca a la dirección del movimiento; el izquierdo soporta por un momento más peso.
+- Brazo derecho: descarga parte del peso, el codo se flexiona un poco, la mano se prepara para soltar.
+- Brazo izquierdo: agarre firme, el hombro soporta más peso, el codo puede flexionarse un poco para dejar
+  mover el torso.
+- Piernas: se van un poco a la izquierda por el cambio de equilibrio; una rodilla más flexionada que la otra;
+  los pies hacen pequeñas correcciones.
+
+### Fase C. Alcance del nuevo agarre
+- Brazo derecho: el hombro hace abducción y va hacia delante según el borde; el codo se extiende poco a poco;
+  el antebrazo sigue a la mano; la muñeca se orienta al nuevo punto; los dedos se abren un poco antes del
+  contacto y se cierran alrededor del borde al llegar.
+- Brazo izquierdo: sigue en el punto anterior, codo con flexión moderada, hombro con más carga, pequeños
+  ajustes para estabilizar el torso.
+- Torso: se desplaza a la derecha, pequeña rotación que acompaña el alcance, el hombro derecho avanza un poco,
+  el pecho cerca de la pared.
+- Pelvis: empieza a ir a la derecha, un poco retrasada respecto a los hombros, pequeña rotación.
+- Piernas: se balancean un poco al lado contrario, rodillas con algo de flexión, una pierna un poco más
+  adelantada, pies con pequeñas variaciones.
+- Clave: torso y pelvis no se mueven al mismo tiempo que la mano; un pequeño retraso transmite peso e inercia.
+
+### Fase D. Transferencia de peso y recuperación del otro brazo
+Cuando la mano derecha consigue el nuevo agarre: empieza a soportar peso y el brazo derecho se flexiona un
+poco para estabilizar; el brazo izquierdo descarga, su codo se flexiona, la mano suelta el agarre anterior y
+va hacia el siguiente punto.
+- Torso: termina de ir a la derecha, recupera en parte su orientación, pequeña corrección de equilibrio.
+- Pelvis: sigue al torso, se estabiliza bajo los hombros, corrige la rotación del alcance.
+- Piernas: pequeño balanceo, se van un poco a la derecha después del torso, recuperan poco a poco una
+  suspensión natural. Este retraso es fundamental: las piernas no se trasladan al mismo tiempo que las manos.
+
+### Fase E. Repetición
+La mano izquierda alcanza un nuevo agarre y se repite. Las dos manos no hacen movimientos idénticos: una se
+mueve mientras la otra soporta el peso, los hombros alternan la carga, los codos cambian su flexión todo el
+tiempo, la pelvis sigue con retraso, las piernas hacen un balanceo secundario y el torso rota un poco con cada
+alcance. No debe parecer una escalera horizontal de gimnasio con las piernas colgando como objetos inertes.
+
+## Movimiento secundario e inercia (wacho, 23 dic 2026; vale para todo, en especial colgado y caída)
+Las extremidades reaccionan con cierto retraso respecto al movimiento principal. Por ejemplo, cuando Lara mueve
+el torso a la derecha colgada: 1) primero los hombros, 2) después la caja torácica, 3) luego la pelvis y
+4) al final las piernas reaccionan con un pequeño balanceo. Eso da sensación de peso. En una caída, cuando el
+torso cambia de orientación, las extremidades no cambian de posición al instante. No usar movimientos
+aleatorios: mejor pequeñas oscilaciones controladas, interpolaciones y retrasos entre articulaciones.
+
+### Cómo está hecho el colgado y el shimmy (23 dic)
+- Lógica (player/states/hang.gd): el shimmy va por ciclos de ~0.66 s (varía ±6 %) y avanza 0.25 m (±8 %)
+  por ciclo, unos 0.38 m/s (antes se deslizaba a 1.2 m/s). Las variaciones son oscilaciones fijas por número
+  de ciclo, no azar. Partes: B transferencia de peso (0.12 s, ninguna mano se mueve), C la mano de adelante va
+  a un punto nuevo del borde (0.28 s, se despega 7 cm arriba y 5 cm afuera), D la de atrás la sigue (0.26 s).
+  Cada mano tiene su punto de agarre (player.grip_l / grip_r, buscados en el borde con probe_hang). Al soltar
+  la tecla termina el ciclo. Los hombros quedan entre las dos manos y el cuerpo sube un poco cuando las manos
+  están más separadas (los brazos van más inclinados), así los brazos no se estiran de más.
+- Retraso (human_character.gd, _update_hang): cadena de resortes amortiguados con la posición lateral:
+  hombros → caja torácica (rápido) → pelvis (medio) → piernas (lento y poco amortiguado, se balancean). La
+  diferencia entre cada parte y la anterior mezcla HangLeanR / HangLeanL solo en esa zona (Blend2 con filtro:
+  Torso, Pelvis, Legs). La transferencia de peso (shimmy_lean) inclina el torso antes de que la mano se mueva.
+  Con los pies apoyados en la pared, los pies también van con el retraso de las piernas.
+- Animaciones (tools/build_character.gd, _hang_pose): ciclos de 6 s con respiración, hombros elevados y no
+  parejos, pelvis relajada e inclinada, piernas no paralelas y cabeza que explora; Hang, HangSwingFwd/Back,
+  HangLeanR/L comparten ese movimiento (Blend2 con sync). En LeanR la pelvis se inclina y se corre al otro lado
+  (cuelga de los hombros como un péndulo) para que los hombros no se muevan.
+- Dedos (player/ik/arms_ik.gd): se cierran alrededor del borde al agarrar y se abren un poco cuando la mano
+  va al punto nuevo.
+- Caída libre (23 dic, después de "Movimiento secundario e inercia"): el torso conduce con oscilaciones
+  controladas y lo siguen los brazos (0.10 s después), la pelvis (0.12 s) y las piernas (0.25 s).
 
 ## Personaje humano (paso 3, rehecho el 23 dic 2026)
 - Modelo: "Male Base Mesh" de orange-juice-games, CC0 1.0, en el repo de GitHub BoQsc/Godot-Male-Base-Mesh
@@ -311,7 +399,7 @@ deja de hacer correcciones al azar y se prepara para absorber el impacto.
   ritmo se vea acelerado.
 - Aire: ver "Cómo está hecho el salto" (la vuelta de brazos del principio se quitó).
 - Aterrizaje: ver "Cómo está hecho el aterrizaje".
-- Colgado: brazos abiertos 0.32 rad, manos a ±0.33 m; hang_down = 1.93 m (casi el 2.1 del principio).
+- Colgado: brazos abiertos 0.32 rad, manos a ±0.33 m; hang_down = 1.93 m (casi el 2.1 del principio). Ver "Cómo está hecho el colgado y el shimmy".
 - El robot (RobotExpressive, CC0) se quitó del proyecto; queda en la historia de git.
 
 ## IK (paso 4, hecho)
