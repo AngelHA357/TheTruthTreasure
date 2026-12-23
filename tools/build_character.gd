@@ -27,7 +27,7 @@ const TAKEOFF_TIME := 0.16       # despegue (fase B), igual que en human_charact
 const MAP := {
 	"spine": {"j": "body"}, "spine.001": {"j": "abdomen"}, "spine.002": {"j": "chest"},
 	"spine.003": {"j": "chest"}, "spine.004": {"j": "neck"}, "spine.005": {"j": "head"},
-	"shoulder.L": {"j": "chest"}, "shoulder.R": {"j": "chest"},
+	"shoulder.L": {"j": "clav_l"}, "shoulder.R": {"j": "clav_r"},
 	"upper_arm.L": {"j": "upper_l", "child": "forearm.L"}, "forearm.L": {"j": "lower_l", "child": "hand.L"},
 	"hand.L": {"j": "hand_l", "child": "f_middle.01.L"},
 	"upper_arm.R": {"j": "upper_r", "child": "forearm.R"}, "forearm.R": {"j": "lower_r", "child": "hand.R"},
@@ -43,6 +43,10 @@ const REST := {
 	"spine_x": 0.0, "spine_y": 0.0, "head_x": 0.0,
 	"sh_l": 0.0, "sh_r": 0.0, "shz_l": 0.1, "shz_r": 0.1, "el_l": 0.15, "el_r": 0.15,
 	"th_l": 0.0, "th_r": 0.0, "kn_l": 0.0, "kn_r": 0.0, "ft_l": 0.0, "ft_r": 0.0,
+	# usados por la caida: piernas abiertas (thz) y giradas (thy), torso y cabeza de lado,
+	# hombros que suben (sl), munecas (wr) y cabeza girada (head_y)
+	"thz_l": 0.0, "thz_r": 0.0, "thy_l": 0.0, "thy_r": 0.0, "spine_z": 0.0, "head_z": 0.0, "head_y": 0.0,
+	"sl_l": 0.0, "sl_r": 0.0, "wr_l": 0.0, "wr_r": 0.0,
 }
 
 var sk: Skeleton3D
@@ -109,6 +113,8 @@ func _initialize():
 	lib.add_animation("FlightVertical", _clip(AIR_CYCLE, 32, func(p): return _flight_pose(p, 0.0), true))
 	lib.add_animation("FlightLong", _clip(AIR_CYCLE, 32, func(p): return _flight_pose(p, 1.0), true))
 	lib.add_animation("PreLand", _clip(1.0, 1, func(_p): return _preland_pose(), true))
+	lib.add_animation("FallStart", _clip(FALL_START, 14, func(p): return _fall_start_pose(p), false))
+	lib.add_animation("FreeFall", _clip(FALL_CYCLE, 240, func(p): return _freefall_pose(p), true))
 	lib.add_animation("LandLight", _clip(1.0, 30, func(p): return _land_pose(p, 0.0), false))
 	lib.add_animation("LandHeavy", _clip(1.0, 30, func(p): return _land_pose(p, 1.0), false))
 	lib.add_animation("Hang", _clip(1.0, 1, func(_p): return _hang_pose(0.0, 0.0, 0.0), true))
@@ -291,6 +297,22 @@ func _build_tree(speeds: Dictionary) -> AnimationNodeStateMachine:
 	air.connect_node("PreLand", 1, "PreLandPose")
 	air.connect_node("output", 0, "PreLand")
 	sm.add_node("Air", air, Vector2(450, 100))
+	# Caida (al perder el apoyo, o cuando la caida de un salto se hace larga): perdida de apoyo (TimeSeek)
+	# que se apaga hacia la caida libre, y la preparacion para aterrizar segun la distancia al suelo
+	var fall := AnimationNodeBlendTree.new()
+	fall.add_node("FreeFall", _anim("moves/FreeFall"), Vector2(0, 0))
+	fall.add_node("StartAnim", _anim("moves/FallStart"), Vector2(0, 180))
+	fall.add_node("StartSeek", AnimationNodeTimeSeek.new(), Vector2(200, 180))
+	fall.add_node("Start", AnimationNodeBlend2.new(), Vector2(260, 0))
+	fall.add_node("PreLandPose", _anim("moves/PreLand"), Vector2(260, 180))
+	fall.add_node("PreLand", AnimationNodeBlend2.new(), Vector2(500, 0))
+	fall.connect_node("StartSeek", 0, "StartAnim")
+	fall.connect_node("Start", 0, "FreeFall")
+	fall.connect_node("Start", 1, "StartSeek")
+	fall.connect_node("PreLand", 0, "Start")
+	fall.connect_node("PreLand", 1, "PreLandPose")
+	fall.connect_node("output", 0, "PreLand")
+	sm.add_node("Fall", fall, Vector2(450, 300))
 	var hang := AnimationNodeBlendSpace2D.new()
 	hang.min_space = Vector2(-1, -1)
 	hang.max_space = Vector2(1, 1)
@@ -311,7 +333,9 @@ func _build_tree(speeds: Dictionary) -> AnimationNodeStateMachine:
 	sm.add_transition("Start", "Locomotion", start)
 	for pair in [["Locomotion", "Air", 0.06], ["Air", "Locomotion", 0.1], ["Air", "Hang", 0.12],
 			["Hang", "Air", 0.25], ["Hang", "Climb", 0.08], ["Climb", "Locomotion", 0.2],
-			["Climb", "Air", 0.2], ["Locomotion", "Hang", 0.15], ["Locomotion", "Climb", 0.1]]:
+			["Climb", "Air", 0.2], ["Locomotion", "Hang", 0.15], ["Locomotion", "Climb", 0.1],
+			["Locomotion", "Fall", 0.25], ["Air", "Fall", 0.45], ["Hang", "Fall", 0.3], ["Climb", "Fall", 0.25],
+			["Fall", "Locomotion", 0.1], ["Fall", "Hang", 0.12], ["Fall", "Air", 0.06]]:
 		var tr := AnimationNodeStateMachineTransition.new()
 		tr.xfade_time = pair[2]
 		sm.add_transition(pair[0], pair[1], tr)
@@ -668,6 +692,88 @@ func _land_pose(t: float, heavy: float) -> Dictionary:
 		p["el_" + side] = v["el_" + side]
 	return p
 
+# ---------------- Caida en el aire (guia de wacho del 23 dic: perdida de apoyo, caida libre) ----------------
+# La preparacion para aterrizar (fase C) usa la misma postura PreLand del salto.
+const FALL_CYCLE := 8.0      # largo del ciclo de la caida libre (s); las frecuencias no se repiten a simple vista
+const FALL_START := 0.45     # perdida de apoyo (s)
+
+func _wave(ph: float, n: float, phase: float) -> float:
+	return sin(TAU * n * ph + phase)
+
+# B. Caida libre: cada extremidad hace pequenas correcciones con su propio ritmo (dos ondas de periodos
+# distintos, entre 0.7 y 2.7 s), asi no hay un patron repetido ni brazos que "nadan".
+# La asimetria de piernas (derecha adelante y doblada, izquierda atras y mas estirada) cambia despacio.
+func _freefall_pose(ph: float) -> Dictionary:
+	var p: Dictionary = REST.duplicate()
+	var w := func(n: float, phase: float) -> float: return _wave(ph, n, phase)
+	var asym: float = 0.55 + 0.45 * w.call(1.0, 0.4)
+	# Pelvis: centro del equilibrio, correcciones pequenas
+	p.hips_twist = 0.05 * w.call(3.0, 0.5) + 0.02 * w.call(7.0, 2.2)
+	p.hips_roll = 0.04 * w.call(4.0, 1.9)
+	p.hips_x = -0.04 + 0.03 * w.call(5.0, 2.8)
+	# Torso: responde a la pelvis y a las extremidades, sin ser una pieza rigida
+	p.spine_x = -0.05 + 0.04 * w.call(4.0, 0.1) + 0.015 * w.call(9.0, 1.6)
+	p.spine_y = 0.05 * w.call(3.0, 2.4) - 0.6 * p.hips_twist
+	p.spine_z = 0.04 * w.call(5.0, 1.3) - 0.5 * p.hips_roll
+	p.sl_l = 0.03 + 0.03 * w.call(6.0, 0.8)
+	p.sl_r = 0.04 + 0.03 * w.call(5.0, 2.7)
+	# Cabeza: estable respecto al entorno, mirando a la zona de aterrizaje
+	_gaze(p, -0.14 + 0.02 * w.call(6.0, 0.9))
+	p.head_y = -0.7 * (p.spine_y + p.hips_twist)
+	p.head_z = -0.6 * (p.spine_z + p.hips_roll) + 0.02 * w.call(3.0, 1.1)
+	# Piernas: separadas, rodillas a medio doblar, nunca paralelas
+	p.th_r = 0.30 + 0.25 * asym + 0.06 * w.call(5.0, 0.3) - p.hips_x
+	p.kn_r = -0.55 - 0.35 * asym + 0.07 * w.call(7.0, 1.2)
+	p.th_l = 0.16 - 0.24 * asym + 0.06 * w.call(4.0, 2.0) - p.hips_x
+	p.kn_l = -0.32 - 0.18 * (1.0 - asym) + 0.07 * w.call(6.0, 0.7)
+	p.thz_l = 0.20 + 0.05 * w.call(3.0, 0.9)
+	p.thz_r = 0.18 + 0.05 * w.call(5.0, 2.2)
+	p.thy_l = 0.08 * w.call(3.0, 1.7)
+	p.thy_r = 0.08 * w.call(4.0, 0.2)
+	p.ft_l = -0.30 + 0.10 * w.call(6.0, 1.0)
+	p.ft_r = -0.25 + 0.10 * w.call(7.0, 2.5)
+	# Brazos: separados del torso, codos entre ~20 y 45 grados, pequenos movimientos irregulares
+	p.shz_l = 0.74 + 0.10 * w.call(3.0, 0.6) + 0.05 * w.call(8.0, 1.4)
+	p.shz_r = 0.78 + 0.10 * w.call(4.0, 2.1) + 0.05 * w.call(9.0, 0.2)
+	p.sh_r = 0.15 + 0.20 * w.call(3.0, 1.0) + 0.08 * w.call(7.0, 2.0)
+	p.sh_l = -0.05 + 0.18 * w.call(4.0, 2.6) + 0.08 * w.call(9.0, 0.5)
+	p.el_l = 0.55 + 0.15 * w.call(5.0, 1.8) + 0.06 * w.call(11.0, 0.3)
+	p.el_r = 0.50 + 0.15 * w.call(6.0, 0.4) + 0.06 * w.call(10.0, 2.2)
+	p.wr_l = 0.15 * w.call(7.0, 1.1)
+	p.wr_r = 0.15 * w.call(8.0, 2.9)
+	return p
+
+static func _mix_pose(a: Dictionary, b: Dictionary, k: float, keys: Array) -> void:
+	for n in keys:
+		a[n] = lerp(float(a[n]), float(b[n]), k)
+
+# A. Perdida de apoyo (t = 0 a 1 en FALL_START s): de estar de pie a la caida libre, sin cambio instantaneo.
+# El brazo derecho reacciona antes que el izquierdo, las rodillas se doblan poco a poco, los hombros van
+# un poco atras, la columna se extiende un poco y la mirada busca el suelo.
+func _fall_start_pose(t: float) -> Dictionary:
+	var p: Dictionary = REST.duplicate()
+	p.spine_x = -0.01
+	p.el_l = 0.2
+	p.el_r = 0.2
+	p.shz_l = 0.12
+	p.shz_r = 0.12
+	p.th_l = 0.02
+	p.th_r = 0.04
+	p.kn_l = -0.10
+	p.kn_r = -0.12
+	_gaze(p)
+	var f := _freefall_pose(t * FALL_START / FALL_CYCLE)
+	_mix_pose(p, f, smoothstep(0.0, 0.55, t), ["sh_r", "shz_r", "el_r", "wr_r", "sl_r"])
+	_mix_pose(p, f, smoothstep(0.2, 0.85, t), ["sh_l", "shz_l", "el_l", "wr_l", "sl_l"])
+	_mix_pose(p, f, smoothstep(0.05, 0.9, t), ["th_l", "th_r", "kn_l", "kn_r", "thz_l", "thz_r", "thy_l", "thy_r", "ft_l", "ft_r"])
+	_mix_pose(p, f, smoothstep(0.1, 1.0, t), ["hips_x", "hips_roll", "spine_x", "spine_y", "spine_z", "head_x", "head_y", "head_z"])
+	var bump := sin(PI * t)
+	p.sh_l -= 0.15 * bump      # hombros hacia atras
+	p.sh_r -= 0.12 * bump
+	p.spine_x += 0.05 * bump   # pequena extension de la columna, pecho abierto
+	p.hips_twist = lerp(0.0, float(f.hips_twist), t) + 0.04 * bump
+	return p
+
 func _hang_pose(sw: float, side: float, s: float) -> Dictionary:
 	var p: Dictionary = REST.duplicate()
 	var sp := s if side != 0.0 else 0.0
@@ -725,23 +831,24 @@ func _climb_pose(t: float) -> Dictionary:
 # ---------------- De postura a huesos ----------------
 func _joints(p: Dictionary) -> Dictionary:
 	var body := Basis(Vector3.UP, p.hips_twist) * Basis(Vector3.BACK, p.hips_roll) * Basis(Vector3.RIGHT, p.hips_x)
-	var half := Basis.from_euler(Vector3(p.spine_x * 0.5, p.spine_y * 0.5, 0.0))
+	var half := Basis.from_euler(Vector3(p.spine_x * 0.5, p.spine_y * 0.5, p.spine_z * 0.5))
 	var abdomen := body * half
 	var chest := abdomen * half
-	var neck := chest * Basis(Vector3.RIGHT, p.head_x * 0.4)
+	var neck := chest * Basis.from_euler(Vector3(p.head_x * 0.4, p.head_y * 0.4, 0.0))
 	var upper_l := chest * Basis.from_euler(Vector3(p.sh_l, 0.0, -p.shz_l))
 	var upper_r := chest * Basis.from_euler(Vector3(p.sh_r, 0.0, p.shz_r))
 	var lower_l := upper_l * Basis(Vector3.RIGHT, p.el_l)
 	var lower_r := upper_r * Basis(Vector3.RIGHT, p.el_r)
-	var thigh_l := body * Basis(Vector3.RIGHT, p.th_l)
-	var thigh_r := body * Basis(Vector3.RIGHT, p.th_r)
+	var thigh_l := body * Basis.from_euler(Vector3(p.th_l, p.thy_l, -p.thz_l))
+	var thigh_r := body * Basis.from_euler(Vector3(p.th_r, -p.thy_r, p.thz_r))
 	var shin_l := thigh_l * Basis(Vector3.RIGHT, p.kn_l)
 	var shin_r := thigh_r * Basis(Vector3.RIGHT, p.kn_r)
 	return {
 		"body": body, "abdomen": abdomen, "chest": chest, "neck": neck,
-		"head": neck * Basis(Vector3.RIGHT, p.head_x * 0.6),
-		"upper_l": upper_l, "lower_l": lower_l, "hand_l": lower_l * Basis(Vector3.RIGHT, 0.1),
-		"upper_r": upper_r, "lower_r": lower_r, "hand_r": lower_r * Basis(Vector3.RIGHT, 0.1),
+		"head": neck * Basis.from_euler(Vector3(p.head_x * 0.6, p.head_y * 0.6, p.head_z)),
+		"clav_l": chest * Basis(Vector3.BACK, -p.sl_l), "clav_r": chest * Basis(Vector3.BACK, p.sl_r),
+		"upper_l": upper_l, "lower_l": lower_l, "hand_l": lower_l * Basis(Vector3.RIGHT, 0.1 + p.wr_l),
+		"upper_r": upper_r, "lower_r": lower_r, "hand_r": lower_r * Basis(Vector3.RIGHT, 0.1 + p.wr_r),
 		"thigh_l": thigh_l, "shin_l": shin_l, "foot_l": shin_l * Basis(Vector3.RIGHT, p.ft_l),
 		"thigh_r": thigh_r, "shin_r": shin_r, "foot_r": shin_r * Basis(Vector3.RIGHT, p.ft_r),
 	}

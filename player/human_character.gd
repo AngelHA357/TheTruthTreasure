@@ -2,7 +2,8 @@ extends Node3D
 # Persona con esqueleto (modelo humano CC0) animada por un AnimationTree.
 # Solo muestra: lee el estado del jugador y le pasa parametros al arbol; nunca mueve al cuerpo.
 #   Locomotion: Idle / Walk / Run mezclados por rapidez (+ aterrizaje y preparacion del salto)
-#   Air:        subida, punto alto y caida segun la velocidad vertical
+#   Air:        salto: despegue, vuelo y preparacion para aterrizar
+#   Fall:       caida: perdida de apoyo, caida libre con correcciones y preparacion para aterrizar
 #   Hang:       colgado, balanceo de piernas y moverse de lado (BlendSpace2D)
 #   Climb:      subida del borde; el tiempo lo pone la logica (player.climb_t), no el reloj
 # La escena y las animaciones las genera tools/build_character.gd.
@@ -30,6 +31,9 @@ var jump_t := 10.0        # tiempo desde el despegue (para la fase B)
 var jump_long := 0.0      # 0 salto corto y vertical, 1 salto largo (segun la rapidez al despegar)
 var prep_w := 0.0
 var preland_w := 0.0
+var in_fall := false      # mostrando la caida (Fall) en vez del salto (Air)
+var fall_from_ground := false
+var fall_t := 0.0
 var roll := 0.0
 var current_state := ""
 @onready var tree: AnimationTree = $AnimationTree
@@ -68,21 +72,7 @@ func update_visual(d: float):
 			tree.set("parameters/Locomotion/Pace/scale", pace)
 			target_roll = mv.lean
 		"air":
-			_go("Air")
-			tree.set("parameters/Air/Style/blend_position", jump_long)
-			# B. Despegue: la animacion sigue el tiempo desde que salto y se apaga al terminar
-			var tk: float = clamp(jump_t / TAKEOFF_TIME, 0.0, 1.0)
-			tree.set("parameters/Air/TakeoffSeek/seek_request", tk * TAKEOFF_TIME)
-			tree.set("parameters/Air/Takeoff/blend_amount", 1.0 - smoothstep(TAKEOFF_TIME, TAKEOFF_TIME * 2.2, jump_t))
-			# D. Preparacion para aterrizar: crece segun el tiempo que falta para tocar el suelo
-			var want := 0.0
-			var vy: float = player.velocity.y
-			if vy < 0.0:
-				var feet_h: float = player.detector.ground_distance() - 0.3
-				var t_hit: float = feet_h / max(-vy, 0.5)
-				want = 1.0 - smoothstep(0.06, 0.4, t_hit)
-			preland_w = move_toward(preland_w, want, 6.0 * d)
-			tree.set("parameters/Air/PreLand/blend_amount", preland_w)
+			_update_air(d, mv)
 		"hang":
 			_go("Hang")
 			var side: float = player.shimmy_dir
@@ -98,6 +88,8 @@ func update_visual(d: float):
 	tree.set("parameters/Locomotion/Prep/blend_amount", prep_w)
 	if mode != "air":
 		preland_w = 0.0
+		in_fall = false
+		fall_t = 0.0
 	_update_landing(d)
 	roll = lerp(roll, target_roll, clamp(12.0 * d, 0.0, 1.0))
 	rotation = Vector3(0, player.facing, roll)
@@ -170,6 +162,47 @@ func _update_ik(d: float, mode: String):
 	else:
 		legs_ik.mode = legs_ik.Mode.OFF
 		legs_ik.weight = 0.0
+
+# En el aire. Salto: Air (despegue, vuelo y preparacion). Caida: Fall, cuando perdio el apoyo (orilla,
+# borde) o cuando la bajada de un salto se hace larga (lejos del suelo). La preparacion para aterrizar
+# (fase C) empieza segun la distancia que falta al suelo, mas lejos cuanto mas rapido cae, y crece de a poco.
+const FALL_START := 0.45      # igual que en tools/build_character.gd
+func _update_air(d: float, _mv):
+	var vy: float = player.velocity.y
+	var feet_h: float = player.detector.ground_distance_far()
+	if not in_fall:
+		if player.state_name() == "Fall" and player.fall_unsupported:
+			in_fall = true
+			fall_from_ground = true
+			fall_t = 0.0
+		elif vy < -2.5 and feet_h > 1.6:
+			in_fall = true          # la caida de un salto se hizo larga: sin perdida de apoyo
+			fall_from_ground = false
+			fall_t = 0.0
+	var want := 0.0
+	if vy < 0.0:
+		var spd: float = -vy
+		var near: float = 0.1 + 0.07 * spd
+		var far: float = 0.4 + 0.26 * spd
+		want = 1.0 - smoothstep(near, far, feet_h)
+	preland_w = move_toward(preland_w, want, 5.0 * d)
+	if in_fall:
+		fall_t += d
+		_go("Fall")
+		tree.set("parameters/Fall/StartSeek/seek_request", clamp(fall_t / FALL_START, 0.0, 1.0) * FALL_START)
+		var start_w := 0.0
+		if fall_from_ground:
+			start_w = 1.0 - smoothstep(0.3, 0.6, fall_t)
+		tree.set("parameters/Fall/Start/blend_amount", start_w)
+		tree.set("parameters/Fall/PreLand/blend_amount", preland_w)
+		return
+	_go("Air")
+	tree.set("parameters/Air/Style/blend_position", jump_long)
+	# B. Despegue: la animacion sigue el tiempo desde que salto y se apaga al terminar
+	var tk: float = clamp(jump_t / TAKEOFF_TIME, 0.0, 1.0)
+	tree.set("parameters/Air/TakeoffSeek/seek_request", tk * TAKEOFF_TIME)
+	tree.set("parameters/Air/Takeoff/blend_amount", 1.0 - smoothstep(TAKEOFF_TIME, TAKEOFF_TIME * 2.2, jump_t))
+	tree.set("parameters/Air/PreLand/blend_amount", preland_w)
 
 func _on_jumped():
 	land_t = 10.0

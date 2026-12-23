@@ -9,6 +9,7 @@ Personaje en tercera persona que corre, salta, se cuelga de bordes y trepa.
 - Camina despacio y relajado; con Shift corre con los codos doblados.
 - Acelera y frena con inercia, gira en arco y pivota si das media vuelta corriendo.
 - Salto en cuatro fases: se prepara un instante (rodillas y brazos atrás), despega extendiendo cadera, rodilla y tobillo, en el aire toma una postura distinta si el salto es largo o vertical, y se prepara para aterrizar al acercarse al suelo. Cae más rápido de lo que sube.
+- Caída en tres fases: al perder el apoyo reacciona poco a poco (un brazo antes que el otro), en la caída libre hace pequeñas correcciones irregulares y asimétricas, y se prepara para aterrizar según la distancia al suelo.
 - Aterrizaje en tres fases (contacto con la punta del pie, absorción y recuperación) con intensidad según la caída: un salto pequeño casi no interrumpe, una caída grande se dobla más y tarda más en levantarse, y corriendo sigue la zancada mientras el torso y los brazos absorben el golpe.
 - Puedes saltar un instante después de salirte de una orilla, y el Espacio se recuerda si lo presionas justo antes de tocar el suelo.
 - Bordes: se agarra en el aire, queda colgado con las manos sobre el borde y, al presionar Espacio, sube con una animación completa (apoya los pies, se jala, pasa el torso, sube la rodilla y se pone de pie).

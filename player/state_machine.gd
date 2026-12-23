@@ -8,6 +8,7 @@ signal state_changed(state_name: String)
 
 var player: CharacterBody3D
 var current: Node
+var previous := ""     # estado anterior (por ejemplo, para saber como empezo una caida)
 var states := {}
 
 func setup(p: CharacterBody3D):
@@ -23,6 +24,7 @@ func physics_update(d: float):
 	current.physics_update(d)
 
 func transition(to: String, msg := {}):
+	previous = String(current.name)
 	current.exit()
 	current = states[to]
 	player.state_t = 0.0

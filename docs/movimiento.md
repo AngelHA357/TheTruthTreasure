@@ -78,6 +78,7 @@ Referencia: Lara Croft en Tomb Raider 2013 a Shadow. Nada exagerado ni caricatur
 - Correr (Shift): codos un poco doblados y brazos un poco más arriba, como una carrera real.
 - Salto: ver "Guía del salto" (23 dic); reemplaza la idea de brazos girando en círculos.
 - Aterrizaje: ver "Guía del aterrizaje" (23 dic); reemplaza la idea de rodillas dobladas y brazos abiertos.
+- Caída en el aire: ver "Guía de la caída" (23 dic).
 
 ## Guía del salto (la escribió wacho el 23 dic 2026; es la referencia para el salto)
 Reemplaza la idea anterior de "brazos extendidos que giran en círculos". Las animaciones anteriores le
@@ -145,7 +146,8 @@ Empieza cuando el personaje se acerca al suelo.
 - Árbol: Locomotion tiene Blend2 "Prep" (peso = avance de la preparación). Air = BlendSpace1D Style
   (0 vertical, 1 largo; = rapidez al despegar / RUN) → Blend2 Takeoff (TimeSeek con el tiempo desde que
   saltó, se apaga entre 0.16 y 0.35 s) → Blend2 PreLand (peso según el tiempo que falta para tocar el suelo,
-  medido con GroundSensor: empieza a 0.4 s del impacto). Loco→Air con fundido de 0.06 s.
+  medido con GroundSensor: empieza a 0.4 s del impacto; desde el 23 dic va por distancia, ver "Cómo está
+  hecha la caída"). Loco→Air con fundido de 0.06 s.
 - Signos: hips_x y spine_x negativos = inclinar hacia adelante (antes estaban al revés en correr y
   aterrizar; se corrigió). head_x compensa para seguir mirando al frente.
 
@@ -208,6 +210,85 @@ debe cambiar.
 - Lógica: si caía a más de 9 m/s frena un momento (0.25 a 0.6 s): a 30 % de la rapidez parado, a 75 %
   corriendo (conserva el impulso).
 - Nivel de prueba: bloque bajo de 0.8 m en (9, 0, 3.2) para saltos pequeños.
+
+## Guía de la caída (la escribió wacho el 23 dic 2026; es la referencia para el cuerpo cayendo en el aire)
+Es la animación mientras el personaje cae, antes de aterrizar (al salirse de una orilla, al soltarse de un
+borde o en la parte larga de la caída de un salto). Tres fases.
+
+### Fase A. Inicio de la caída: pérdida del apoyo
+Primeros instantes después de dejar la superficie. Tiene que haber una transición entre el último contacto
+con la superficie y la caída libre.
+- Piernas y pies: dejan de estar completamente extendidas; las rodillas empiezan a flexionarse de forma
+  natural; una pierna puede quedar un poco más adelantada; los pies dejan de apuntar rígidos al suelo; los
+  tobillos hacen pequeños movimientos de relajación; las piernas se separan un poco para el equilibrio.
+- Pelvis: sigue un momento el movimiento que traía antes de perder el apoyo, luego se estabiliza respecto al
+  torso; puede rotar un poco de lado; no debe quedar bloqueada.
+- Torso y espalda: puede inclinarse un poco atrás o adelante según cómo empezó la caída; la columna hace una
+  pequeña extensión o flexión para compensar; los hombros empiezan a ir hacia atrás; pecho relativamente abierto.
+- Brazos: reaccionan de forma espontánea a la pérdida de apoyo; se separan un poco del torso; codos
+  flexionados de forma moderada; manos parcialmente abiertas; un brazo puede reaccionar antes que el otro.
+- Cabeza: pequeña corrección respecto al torso; la mirada busca el suelo; el cuello no rígido.
+- Clave: el cuerpo no cambia de una pose a otra de forma instantánea; conserva inercia del movimiento anterior.
+
+### Fase B. Caída libre: movimiento de las extremidades
+Durante una caída larga el cuerpo tiene movimiento secundario constante: no todas las articulaciones se
+mueven todo el tiempo, pero cada extremidad hace pequeñas correcciones para no parecer una figura rígida.
+- Brazos y manos (lo más visible): se separan del torso poco a poco; hombros con ligera abducción; codos
+  flexionados, de referencia entre 20 y 45 grados; antebrazos sin orientación fija; muñecas con pequeñas
+  correcciones; manos parcialmente abiertas, dedos con ligera extensión y relajación.
+- Movimiento adicional de los brazos: pequeños movimientos irregulares, como si intentara recuperar el
+  equilibrio. Ejemplo: el brazo derecho sube un poco, el izquierdo queda algo atrás, luego ambos cambian
+  sutilmente; los codos absorben esas variaciones con pequeñas flexiones. No debe ser un movimiento
+  repetitivo idéntico al de una persona nadando.
+- Piernas y pies (donde más natural se puede ver): separación moderada; rodillas parcialmente flexionadas;
+  una pierna puede estar más extendida que la otra; los muslos hacen pequeñas rotaciones desde la cadera; las
+  rodillas pueden acercarse o separarse un poco; los pies con pequeñas variaciones de orientación; tobillos
+  relajados. Muy importante: no mantener ambas piernas paralelas toda la caída. Pequeñas asimetrías, por
+  ejemplo la derecha más adelantada y flexionada y la izquierda más extendida y atrás, y esa diferencia
+  cambia suavemente con el tiempo.
+- Pelvis y cadera (centro de equilibrio): pequeñas rotaciones horizontales; puede inclinarse un poco de lado;
+  pequeñas correcciones adelante y atrás; acompaña a las piernas; no siempre alineada con el torso. Evitar
+  movimientos amplios: deben sentirse como pequeñas correcciones involuntarias.
+- Torso y espalda: responde a las extremidades; ligera inclinación adelante o atrás según la orientación de
+  la caída; pequeñas rotaciones laterales; hombros con ligera elevación asimétrica; pecho relativamente
+  abierto; la columna hace pequeñas correcciones de flexión y extensión. El torso no debe moverse como una
+  pieza rígida mientras brazos y piernas se agitan.
+- Cabeza y cuello: la cabeza intenta mantenerse estable respecto al entorno; el cuello compensa un poco las
+  rotaciones del torso; mirada hacia la zona de aterrizaje; puede haber una pequeña inclinación lateral; sin
+  oscilaciones exageradas.
+
+### Fase C. Preparación para el aterrizaje
+Empieza según la distancia que falta hasta el suelo, no solo por el tiempo desde que empezó a caer. El cuerpo
+deja de hacer correcciones al azar y se prepara para absorber el impacto.
+- Brazos: un poco hacia delante; codos más flexionados; manos separadas del torso; hombros se estabilizan;
+  posición que ayude a equilibrar el aterrizaje.
+- Piernas: rodillas más flexionadas; muslos un poco adelante; piernas menos separadas; pies orientados a la
+  superficie; tobillos listos para el contacto.
+- Pelvis: un poco hacia atrás; empieza a bajar respecto al torso; lista para pasar el impacto a las piernas.
+- Torso: un poco hacia delante; espalda lista para absorber; cabeza orientada al suelo.
+- La transición es progresiva: no debe parecer que cambia de postura de golpe justo antes de tocar el suelo.
+
+### Cómo está hecha la caída (23 dic)
+- Estado nuevo del AnimationTree: Fall (aparte de Air, que es el salto). Se usa al perder el apoyo (orilla,
+  soltarse de un borde, subida interrumpida) y cuando la bajada de un salto se hace larga (cae a más de
+  2.5 m/s y el suelo está a más de 1.6 m). Fundidos de entrada: desde el suelo 0.25 s (conserva la inercia
+  del paso), desde el salto 0.45 s, desde colgado 0.3 s.
+- A. FallStart (0.45 s, TimeSeek con el tiempo desde que cayó): de estar de pie a la caída libre por partes:
+  brazo derecho primero (0–55 %), izquierdo después (20–85 %), piernas (5–90 %), torso y cabeza (10–100 %),
+  con hombros un poco atrás y la columna un poco extendida a mitad. Se apaga hacia la caída libre entre 0.3 y
+  0.6 s. Si viene de un salto no se usa (ya estaba en el aire).
+- B. FreeFall (ciclo de 8 s): cada articulación suma dos ondas de periodos distintos (0.7 a 2.7 s), así no se
+  ve un patrón ni brazos que "nadan". Piernas abiertas 0.2 rad, rodillas a medio doblar; la asimetría
+  (derecha adelante y doblada, izquierda atrás y más estirada) cambia despacio en el ciclo. Codos 0.35–0.8 rad
+  (20–45°), brazos abiertos ~0.75 rad, muñecas y hombros (clavículas) con pequeñas correcciones. Pelvis gira e
+  inclina poco; torso compensa; cabeza compensa el giro del torso y mira abajo.
+- Parámetros nuevos de postura en el generador: thz/thy (abrir y girar muslos), spine_z, head_y/head_z,
+  sl (subir hombros), wr (muñecas).
+- C. Preparación: la misma postura PreLand del salto (coincide con el contacto del aterrizaje). En el salto y
+  en la caída empieza por distancia al suelo (rayo largo de 15 m, ground_distance_far): empieza a
+  0.4 + 0.26 × rapidez m y está completa a 0.1 + 0.07 × rapidez m, y sube como mucho 5 por segundo.
+- Prueba: caída de 6.7 m desde el pilar alto: dura ~0.8 s (gravedad de bajada 21 m/s²), así que la caída
+  libre se ve poco tiempo a velocidad real.
 
 ## Personaje humano (paso 3, rehecho el 23 dic 2026)
 - Modelo: "Male Base Mesh" de orange-juice-games, CC0 1.0, en el repo de GitHub BoQsc/Godot-Male-Base-Mesh

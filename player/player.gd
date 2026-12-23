@@ -36,6 +36,7 @@ var shimmy_phase := 0.0
 var shimmy_dir := 0.0
 var climb_t := 0.0          # avance de la subida (0 a 1)
 var prep_k := 0.0           # avance de la preparacion del salto (0 a 1)
+var fall_unsupported := false  # la caida empezo al perder el apoyo (no al bajar de un salto)
 
 func _ready():
 	if "hang_down" in visual:
