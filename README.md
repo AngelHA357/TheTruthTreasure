@@ -54,6 +54,13 @@ Todo (rocas, piedra tallada, madera, agua, plantas, terreno y cofre) se genera c
 - **A / D:** moverse de lado mientras estás colgado
 - **S:** soltarse del borde
 - **Esc:** soltar el mouse
-- **1 a 6:** ir al inicio de cada zona del nivel
+- **F1 a F6:** ir al inicio de cada zona del nivel
 - **R:** volver al último inicio por el que pasaste
 - **E:** abrir el cofre (cuando estás cerca)
+- **1:** sacar la pistola (después de sacarla del cofre de la entrada) · **2:** guardarla
+- **Clic derecho:** apuntar · **Clic izquierdo:** disparar
+
+### Combate (carpeta `combat/`)
+- Cofre con la pistola a la izquierda del camino de la entrada; dos tiradores dentro de la construcción derrumbada de la zona 1 (piso elevado y arriba de la escalera rota).
+- Salud 100: cada tiro enemigo quita 8 y se recupera sola tras 4 s sin recibir daño. Al llegar a 0 vuelves al último inicio.
+- Enemigos con 100 de salud: 3 tiros al cuerpo o 1 a la cabeza. Te ven a 22 m con línea de vista y fallan más cuanto más lejos estás y más rápido te mueves.
