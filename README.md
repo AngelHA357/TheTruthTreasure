@@ -23,15 +23,15 @@ Una persona de proporciones normales ("Male Base Mesh" de orange-juice-games, li
 Todas las animaciones (parado, caminar, correr, salto, caída, aterrizaje, colgarse, moverse de lado y subir) se generan con `tools/build_character.gd`. Detalles en `assets/characters/human/LICENSE.md` y `docs/movimiento.md`.
 
 ### Nivel de prueba: la montaña
-Al presionar F5 se abre `levels/montana.tscn`: seis zonas conectadas en una montaña compacta y vertical. Cada zona es su propia escena (`levels/zona_N_*.tscn`) y se arma con código (`levels/level_kit.gd`); también se ve en el editor.
-1. **Entrada derrumbada:** escombros, muros bajos, piso con huecos, una losa caída para pasar por debajo y el borde de la terraza para agarrarte.
-2. **Acantilados:** cornisa estrecha rota, grieta para moverte colgado en ambos sentidos, soltarte a una plataforma baja y salientes separados.
-3. **Puente destruido:** tramos de madera con huecos, una plataforma chica, la viga de arriba para colgarte o caminar, y una roca segura si caes.
-4. **Templo interior:** muro con raíces, losa inclinada que resbala, columnas rotas, repisas para subir y un paso angosto.
-5. **Cascada:** rocas mojadas, caída larga a rocas irregulares, una poza y una cueva detrás del agua donde trepas hasta la meseta.
-6. **Observatorio:** columnas, una torre que recorres colgado por fuera, un salto largo y la sala del telescopio.
+Al presionar F5 se abre `levels/montana.tscn`: un ascenso de una sola ruta, desde unas ruinas al pie de la montaña hasta un observatorio en la cima, donde hay un cofre que se abre con **E**. El terreno de montaña rodea todo el camino, así que no se ve nada plano ni sin hacer. Cada zona es su propia escena (`levels/zona_N_*.tscn`).
+1. **Entrada derrumbada:** un arco de piedra caído, escombros, un piso viejo con una grieta que cruza una columna caída, una losa de techo para pasar por debajo, un muro roto para trepar y una escalera destruida.
+2. **Acantilados:** un camino tallado en la roca y sostenido por vigas viejas, una grieta para moverte colgado en ambos sentidos, una plataforma baja donde te sueltas y los restos de un andamio.
+3. **Puente destruido:** un puente colgante de tablas con barandales de cuerda, la viga de arriba que sigue colgada de dos torres, un tramo caído y una roca segura en el fondo.
+4. **Templo interior:** un salón con columnas, raíces que bajan del techo hundido, una losa caída que resbala, columnas rotas para saltar, un paso angosto hacia un altar y la salida por un hueco del techo.
+5. **Cascada:** rocas mojadas, una caída larga a rocas irregulares, una poza poco profunda y una cueva detrás del agua donde trepas hasta la meseta.
+6. **Observatorio:** columnas, una torre que recorres colgado por fuera, un salto largo y la sala redonda del telescopio con el cofre.
 
-Todavía no existen nadar, cuerdas, balanceo, deslizarse ni agacharse: la geometría ya está (agua, cuerdas, tablas colgando, pendientes, huecos bajos) y el nivel se completa con lo que hay. El patio de pruebas anterior sigue en `main.tscn`.
+Todo (rocas, piedra tallada, madera, agua, plantas, terreno y cofre) se genera con código en `levels/level_kit.gd` y `levels/entorno.gd`; no hay archivos de arte externos. Todavía no existen nadar, cuerdas, balanceo, deslizarse ni agacharse: los lugares ya están (poza, cuerdas y tablas colgando, pendientes, huecos bajos) y el nivel se completa con lo que hay. El patio de pruebas anterior sigue en `main.tscn`.
 
 ### Estructura
 - `player/player.tscn`: el personaje. `player.gd` conecta las piezas.
@@ -56,3 +56,4 @@ Todavía no existen nadar, cuerdas, balanceo, deslizarse ni agacharse: la geomet
 - **Esc:** soltar el mouse
 - **1 a 6:** ir al inicio de cada zona del nivel
 - **R:** volver al último inicio por el que pasaste
+- **E:** abrir el cofre (cuando estás cerca)

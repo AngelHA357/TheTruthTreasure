@@ -488,6 +488,7 @@ vertical exagerado y pies que se deslizan durante el apoyo.
 
 ## Nivel de prueba: la montaña (23 dic 2026)
 Pedido de wacho: seis zonas conectadas (entrada derrumbada, acantilados, puente destruido, templo interior, cascada, observatorio), compacto y con verticalidad, que parezca parte del mundo y no un circuito. Escena `levels/montana.tscn` (es la escena principal); cada zona en `levels/zona_N_*.tscn`, todas con el mismo origen. Teclas 1-6 y R en `montana.gd`.
+Versión 2 (23 dic, plan aprobado por wacho): objetos reales hechos con código (roca deformada, piedra tallada con juntas, tablas, columnas, arcos, raíces, agua con movimiento, pasto), terreno de montaña que cierra el área (`entorno.gd`: bajo dentro de las áreas de juego, sube fuera) y cofre al final (`cofre.gd`, tecla E). Lo que se pisa o se agarra sigue siendo una caja exacta; lo demás es adorno sin colisión. Los sitios de modelos libres (Kenney, Quaternius, Poly Haven) no se pueden descargar desde el servidor donde trabajo.
 Medidas que usa el nivel (salen del detector y del controlador; si cambian, revisar el nivel):
 - Subir de un salto: hasta ~0.9 m (la cima del salto es 1.12 m).
 - Borde para agarrarse: 2.0 a 3.2 m sobre donde saltas; debajo del borde, 1.93 m libres frente a la pared (si no, "demasiado bajo"). 2.4-2.8 m es lo cómodo.
