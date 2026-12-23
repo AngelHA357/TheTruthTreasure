@@ -65,7 +65,7 @@ func build():
 	post(Vector3(2.4, 10.2, -99.4), 0.6, 0.1, false)
 	# Fondo del barranco: roca segura bajo el hueco grande y una roca para volver a subir
 	rock_block(Vector3(-3, 0, -87), Vector3(3, 3.4, -97), "rock", true, 35)
-	rock_block(Vector3(2.6, 0, -95), Vector3(4.6, 5.8, -97), "rock", true, 36)
+	rock_block(Vector3(2.6, 0, -95), Vector3(4.6, 5.8, -97), "rock", false)
 	rubble(Vector3(-0.5, 3.45, -91), Vector2(2.2, 3.5), 10, 31)
 	box(Vector3(-1.5, 3.55, -89.5), Vector3(1.6, 0.05, 0.28), "wood", Vector3(0, 30, 6), false)
 	box(Vector3(1.0, 3.48, -93.0), Vector3(1.2, 0.05, 0.25), "wood", Vector3(0, -50, 0), false)

@@ -18,6 +18,8 @@ const GRAV_UP := 15.0
 const GRAV_DOWN := 21.0     # cae mas rapido de lo que sube: se siente con peso
 const MAX_FALL := 30.0
 const COYOTE := 0.12        # aun puede saltar un instante despues de salirse de una orilla
+const LAND_GRIP := 0.35     # tras aterrizar, este tiempo frena fuerte si no hay direccion
+const LAND_DECEL := 45.0    # m/s^2 de ese frenado (los pies se plantan; no resbala)
 
 signal landed(amount: float)   # 0 a 1: que tan fuerte fue el aterrizaje
 signal jumped
@@ -30,6 +32,7 @@ var coyote := 0.0
 var heavy_land := 0.0       # tiempo que queda del aterrizaje fuerte (frena al personaje)
 var heavy_slow := 0.3       # cuanto de la rapidez deseada queda mientras dura
 var pivot_t := 0.0          # tiempo que queda del pivote al dar media vuelta corriendo
+var land_t := 0.0           # tiempo que queda del agarre al aterrizar
 var turn_rate := 0.0
 var lean := 0.0             # inclinacion hacia la curva
 
@@ -39,6 +42,7 @@ func setup(b: CharacterBody3D):
 func tick(d: float):
 	heavy_land -= d
 	pivot_t -= d
+	land_t -= d
 	turn_rate = 0.0
 
 func ground_step(d: float, dir: Vector3, sprint: bool):
@@ -62,7 +66,10 @@ func ground_step(d: float, dir: Vector3, sprint: bool):
 		want *= lerp(0.25, 1.0, clamp(cos(diff), 0.0, 1.0))
 	if heavy_land > 0.0:
 		want *= heavy_slow
-	speed = move_toward(speed, want, (ACCEL if want > speed else DECEL) * d)
+	var decel := DECEL
+	if land_t > 0.0 and want < speed * 0.5:
+		decel = LAND_DECEL
+	speed = move_toward(speed, want, (ACCEL if want > speed else decel) * d)
 	var f: Vector3 = body.forward()
 	body.velocity = Vector3(f.x * speed, 0.0, f.z * speed)
 
@@ -101,6 +108,7 @@ func start_jump():
 func land():
 	# Aterrizaje con peso: mas fuerte cuanto mas rapido caia
 	speed = min(speed, Vector2(body.velocity.x, body.velocity.z).length())
+	land_t = LAND_GRIP
 	landed.emit(clamp((fall_speed - 2.0) / 10.0, 0.0, 1.0))
 	# Caida considerable: frena un momento (mas cuanto mas alta). Corriendo conserva casi todo el impulso.
 	if fall_speed > 9.0:

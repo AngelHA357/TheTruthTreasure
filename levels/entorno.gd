@@ -107,12 +107,13 @@ func _terrain():
 			var b := verts[j * nx + i + 1]
 			var c := verts[(j + 1) * nx + i]
 			var d := verts[(j + 1) * nx + i + 1]
+			# Orden horario visto desde arriba: la cara mira hacia arriba (se ve y se pisa)
 			st.add_vertex(a)
-			st.add_vertex(b)
 			st.add_vertex(c)
 			st.add_vertex(b)
+			st.add_vertex(b)
+			st.add_vertex(c)
 			st.add_vertex(d)
-			st.add_vertex(c)
 	st.index()
 	st.generate_normals()
 	var mesh := st.commit()

@@ -16,6 +16,7 @@ func _ready():
 		spawns[int(m.get_meta("zona"))] = m
 	player = PLAYER.instantiate()
 	add_child(player)
+	player.collision_mask = 3    # capa 1 (lo que se pisa) y capa 2 (adornos: rocas, escombros, raices)
 	if spawns.has(1):
 		_go(1)
 	elif not spawns.is_empty():
@@ -23,6 +24,8 @@ func _ready():
 	_hud()
 
 func _physics_process(_d: float):
+	if player.global_position.y < -20.0:
+		_go(checkpoint)
 	for k in spawns:
 		if player.global_position.distance_to(spawns[k].global_position) < CHECK_RADIUS:
 			checkpoint = k

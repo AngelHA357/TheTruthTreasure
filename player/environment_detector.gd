@@ -34,6 +34,7 @@ func ground_distance_far(max_d := 15.0) -> float:
 	var from := global_position + Vector3.UP * 0.3
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (max_d + 0.3))
 	q.exclude = [get_parent().get_rid()]
+	q.collision_mask = 1
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		return INF
@@ -46,6 +47,7 @@ func wall_ahead() -> bool:
 func ray(from: Vector3, to: Vector3) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.exclude = [body.get_rid()]
+	q.collision_mask = 1    # solo lo que se pisa o agarra (capa 1); los adornos (capa 2) no cuentan
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 # Busca un borde al alcance de las manos frente al personaje

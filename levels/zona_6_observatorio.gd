@@ -55,6 +55,8 @@ func build():
 		var a := i / 6.0 * TAU
 		var base := Vector3(38 + 2.6 * sin(a), 23.3, -173.3 - 2.6 * cos(a))
 		var mid := Vector3(38 + 2.1 * sin(a), 25.8, -173.3 - 2.1 * cos(a))
+		if i == 3:
+			continue      # costilla caida (por aqui llegas)
 		stick(base, mid, 0.07, "metal")
 		if i % 3 != 1:
 			stick(mid, apex, 0.06, "metal")

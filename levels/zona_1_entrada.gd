@@ -28,7 +28,7 @@ func build():
 	# Camino de losas (adorno) y pasto alrededor
 	for i in 10:
 		var z := 1.0 - i * 1.4
-		blk(Vector3(-2.2 + (i % 3) * 0.3, 0.0, z), Vector3(2.0 - (i % 2) * 0.4, 0.3, z - 1.3), "stone_dark", false)
+		blk(Vector3(-2.2 + (i % 3) * 0.3, 0.0, z), Vector3(2.0 - (i % 2) * 0.4, 0.22, z - 1.3), "stone_dark", false)
 	grass(Vector2(-7, 10), Vector2(-2.5, -13), 0.25, 3.0, 1)
 	grass(Vector2(2.5, 10), Vector2(7, -13), 0.25, 3.0, 2)
 	bush(Vector3(-5.5, 0.2, 2.5), 1.0, 1)

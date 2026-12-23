@@ -41,7 +41,7 @@ func build():
 				continue
 			blk(Vector3(xs[i], 21, zs[j]), Vector3(xs[i + 1], 21.6, zs[j + 1]), "stone_dark")
 	# Orillas rotas de los huecos y losas caidas
-	box(Vector3(-4, 19.0, -119.5), Vector3(4, 0.5, 2.5), "stone_dark", Vector3(20, 10, 35), false)
+	box(Vector3(-3.5, 19.6, -119.5), Vector3(4, 0.5, 2.5), "stone_dark", Vector3(20, 10, 35), false)
 	rubble(Vector3(-5.5, 10.25, -121.5), Vector2(2.0, 3.0), 12, 40, "stone_dark")
 	# Tronco que entra por el techo y raices
 	root_between(Vector3(0.4, 27, -111.5), Vector3(4.5, 15.5, -113.0), 0.55)

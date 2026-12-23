@@ -25,7 +25,7 @@ func build():
 	for p in [Vector3(20, 2.4, -142.5), Vector3(26, 2.4, -143.5), Vector3(13, 2.4, -138), Vector3(24, 2.4, -111)]:
 		bush(p, 1.1, int(p.x))
 	# Orilla de rocas de la poza (bajo el borde, para no tapar el agarre)
-	for i in 10:
+	for i in range(0, 10, 2):
 		rock(Vector3(17.3, 0.6 + 0.2 * (i % 2), -116.0 - i * 2.4), Vector3(1.4, 1.3, 1.8), Vector3(0, i * 40, 0), i % 6, "rock_wet")
 		rock(Vector3(19.0 + i * 1.5, 0.6, -139.6), Vector3(1.4, 1.2, 1.2), Vector3(0, i * 33, 0), (i + 2) % 6, "rock_wet")
 	# Playa inclinada (39 grados, se puede subir caminando)
@@ -63,9 +63,9 @@ func build():
 	grass(Vector2(40.3, -108.3), Vector2(49.7, -117.7), 12.0, 1.5, 59)
 	grass(Vector2(38.2, -132.3), Vector2(49.7, -145.7), 12.0, 1.5, 60)
 	# Repisas para trepar dentro de la cueva
-	rock_block(Vector3(43.5, 0, -118), Vector3(46, 2.4, -124), "rock_dark", true, 61)
-	rock_block(Vector3(43.5, 0, -124), Vector3(46, 4.8, -128), "rock_dark", true, 62)
-	rock_block(Vector3(40, 0, -128), Vector3(46, 7.2, -132), "rock_dark", true, 63)
+	rock_block(Vector3(43.5, 0, -118), Vector3(46, 2.4, -124), "rock_dark", false)
+	rock_block(Vector3(43.5, 0, -124), Vector3(46, 4.8, -128), "rock_dark", false)
+	rock_block(Vector3(40, 0, -128), Vector3(46, 7.2, -132), "rock_dark", false)
 	rock_block(Vector3(40, 5.0, -124), Vector3(42, 9.6, -128), "rock_dark", false)
 	for p in [Vector3(44.7, 2.4, -121), Vector3(44.7, 4.8, -126), Vector3(43, 7.2, -130), Vector3(41, 9.6, -126)]:
 		box(p + Vector3(0, 0.02, 0), Vector3(1.3, 0.04, 1.3), "moss", Vector3(0, 35, 0), false)
@@ -79,6 +79,10 @@ func build():
 	water(Vector3(34, 26, -122.5), Vector3(38, 26.25, -127.5))
 	lamp(Vector3(43, 3, -124), Color(0.6, 0.8, 1.0), 1.0, 10)
 	lamp(Vector3(37, 2.4, -125), Color(0.6, 0.8, 1.0), 0.8, 6)
+	# Antorchas a la entrada del tunel (el camino sigue detras de la cascada)
+	for z in [-121.6, -128.4]:
+		stick(Vector3(33.9, 1.2, z), Vector3(33.5, 2.4, z), 0.05, "wood_dark")
+		lamp(Vector3(33.4, 2.7, z), Color(1.0, 0.62, 0.3), 1.6, 7)
 	pine(Vector3(11, 2.4, -111), 7.5)
 	pine(Vector3(14.5, 2.4, -142), 6.5)
 	pine(Vector3(31, 2.4, -143.5), 7.0)

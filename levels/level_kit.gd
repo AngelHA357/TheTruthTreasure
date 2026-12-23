@@ -6,8 +6,14 @@ extends Node3D
 # (todas las zonas comparten el mismo origen, asi encajan entre si sin moverlas).
 # Con @tool la geometria tambien se ve en el editor; no se guarda en la escena, se rehace al abrirla.
 #
-# Regla del nivel: lo que el personaje pisa o agarra es una caja (colision exacta para el detector
-# de bordes); encima va lo que se ve (texturas de piedra o roca, molduras, rocas, plantas).
+# Regla del nivel: todo lo que se ve tiene colision (menos agua, cascada, cuerdas y pasto).
+#   - solid = true  -> capa 1: lo que el personaje pisa o agarra (cajas exactas; el detector de bordes
+#                      solo mira esta capa)
+#   - solid = false -> capa 2 (adorno): rocas, molduras, escombros, raices... el personaje choca con
+#                      ellos, pero no cuentan como bordes ni estorban a los sensores
+const LAYER_PLAY := 1
+const LAYER_DECOR := 2
+const NO_COLLIDE := ["water", "foam", "rope", "grass_blade"]
 # Medidas que el personaje puede usar hoy (ver docs/movimiento.md, "Nivel de prueba"):
 #   - subir de un salto a algo mas alto: hasta ~0.9 m
 #   - borde para agarrarse y trepar: 2.0 a 3.2 m sobre donde saltas (2.4 a 2.8 es lo comodo)
@@ -43,12 +49,9 @@ func blk(a: Vector3, b: Vector3, kind := "rock", solid := true) -> Node3D:
 func box(pos: Vector3, size: Vector3, kind := "rock", rot := Vector3.ZERO, solid := true) -> Node3D:
 	var m := BoxMesh.new()
 	m.size = size
-	var sh: Shape3D = null
-	if solid:
-		var s := BoxShape3D.new()
-		s.size = size
-		sh = s
-	return _piece(m, sh, pos, rot, kind)
+	var s := BoxShape3D.new()
+	s.size = size
+	return _piece(m, s, pos, rot, kind, solid)
 
 func cyl(pos: Vector3, r: float, h: float, kind := "stone", rot := Vector3.ZERO, solid := true, r_top := -1.0, seg := 14) -> Node3D:
 	var m := CylinderMesh.new()
@@ -57,13 +60,15 @@ func cyl(pos: Vector3, r: float, h: float, kind := "stone", rot := Vector3.ZERO,
 	m.height = h
 	m.radial_segments = seg
 	m.rings = 1
-	var sh: Shape3D = null
-	if solid:
+	var sh: Shape3D
+	if absf(m.top_radius - r) > 0.001:
+		sh = m.create_convex_shape()    # cono o tronco: forma con la misma punta
+	else:
 		var s := CylinderShape3D.new()
 		s.radius = r
 		s.height = h
 		sh = s
-	return _piece(m, sh, pos, rot, kind)
+	return _piece(m, sh, pos, rot, kind, solid)
 
 # Agua de poca profundidad (solo se ve; todavia no hay nado)
 func water(a: Vector3, b: Vector3) -> Node3D:
@@ -152,7 +157,7 @@ func _dress_sides(a: Vector3, b: Vector3, kind: String, seed_n: int):
 			var t: float = rng.randf_range(f[2] + s * 0.4, f[3] - s * 0.4) if span > s else (f[2] + f[3]) * 0.5
 			var y := rng.randf_range(lo.y + s * 0.3, maxf(lo.y + s * 0.3, top - s * 0.55))
 			var p := Vector3(f[1], y, t) if nrm.x != 0.0 else Vector3(t, y, f[1])
-			p += nrm * (s * 0.18)
+			p += nrm * (s * 0.02)
 			rock(p, Vector3(s, s * rng.randf_range(0.6, 1.0), s * rng.randf_range(0.7, 1.2)),
 				Vector3(rng.randf_range(-15, 15), rng.randf_range(0, 360), rng.randf_range(-15, 15)), rng.randi() % 6, kind)
 
@@ -161,18 +166,20 @@ func rock(pos: Vector3, size: Vector3, rot := Vector3.ZERO, variant := 0, kind :
 	var mi := MeshInstance3D.new()
 	mi.mesh = rock_mesh(variant)
 	mi.material_override = mat(kind)
-	var root: Node3D = mi
-	if solid:
-		var body := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		cs.shape = rock_mesh(variant).create_convex_shape()
-		mi.scale = size * 0.5
-		cs.scale = size * 0.5
-		body.add_child(mi)
-		body.add_child(cs)
-		root = body
-	else:
-		mi.scale = size * 0.5
+	mi.scale = size * 0.5
+	var body := StaticBody3D.new()
+	body.collision_layer = LAYER_PLAY if solid else LAYER_DECOR
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var shp := ConvexPolygonShape3D.new()
+	var pts := PackedVector3Array()
+	for v in _rock_points(variant):
+		pts.append(v * size * 0.5)
+	shp.points = pts
+	cs.shape = shp
+	body.add_child(mi)
+	body.add_child(cs)
+	var root: Node3D = body
 	root.position = pos
 	root.rotation_degrees = rot
 	add_child(root)
@@ -183,8 +190,8 @@ func rubble(center: Vector3, spread: Vector2, count: int, seed_n: int, kind := "
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_n
 	for i in count:
-		var s := rng.randf_range(0.18, 0.5)
-		var p := center + Vector3(rng.randf_range(-spread.x, spread.x), s * 0.2, rng.randf_range(-spread.y, spread.y))
+		var s := rng.randf_range(0.12, 0.32)
+		var p := center + Vector3(rng.randf_range(-spread.x, spread.x), s * 0.15, rng.randf_range(-spread.y, spread.y))
 		if kind == "stone" or kind == "stone_dark":
 			box(p, Vector3(s * 1.3, s * 0.6, s * rng.randf_range(0.7, 1.1)), kind,
 				Vector3(rng.randf_range(-12, 12), rng.randf_range(0, 180), rng.randf_range(-12, 12)), false)
@@ -226,24 +233,14 @@ func fallen_column(center: Vector3, length: float, r: float, yaw_deg: float, sol
 # Arco de piedra (dovelas) en el plano que mira a 'facing' (grados de giro en Y)
 func arch(center: Vector3, radius: float, width: float, depth: float, yaw_deg := 0.0, from_deg := 0.0, to_deg := 180.0, solid := false):
 	var steps := 9
-	var holder := Node3D.new()
-	holder.position = center
-	holder.rotation_degrees = Vector3(0, yaw_deg, 0)
-	add_child(holder)
+	var yaw := Basis(Vector3.UP, deg_to_rad(yaw_deg))
 	for i in steps:
 		var a0 := deg_to_rad(lerp(from_deg, to_deg, (i + 0.08) / float(steps)))
 		var a1 := deg_to_rad(lerp(from_deg, to_deg, (i + 0.92) / float(steps)))
 		var am := (a0 + a1) * 0.5
 		var seg := 2.0 * (radius + width * 0.5) * sin((a1 - a0) * 0.5)
-		var b := BoxMesh.new()
-		b.size = Vector3(seg, width, depth)
-		var mi := MeshInstance3D.new()
-		mi.mesh = b
-		mi.material_override = mat("stone")
-		mi.position = Vector3(cos(am), sin(am), 0) * (radius + width * 0.5)
-		mi.rotation = Vector3(0, 0, am - PI * 0.5)
-		holder.add_child(mi)
-	return holder
+		var local := Vector3(cos(am), sin(am), 0) * (radius + width * 0.5)
+		box(center + yaw * local, Vector3(seg, width, depth), "stone", Vector3(0, yaw_deg, rad_to_deg(am) - 90.0), solid)
 
 # Tablero de tablas de madera (la caja que se pisa + tablas que se ven). along_z: tablas cruzadas.
 func plank_deck(x0: float, x1: float, z0: float, z1: float, top: float, seed_n := 1):
@@ -316,6 +313,14 @@ func rock_mesh(i: int) -> ArrayMesh:
 			_rock_meshes.append(_make_rock(k))
 	return _rock_meshes[i % 6]
 
+static var _rock_pts := {}
+func _rock_points(i: int) -> PackedVector3Array:
+	i = i % 6
+	if not _rock_pts.has(i):
+		var shp := rock_mesh(i).create_convex_shape(true, true) as ConvexPolygonShape3D
+		_rock_pts[i] = shp.points
+	return _rock_pts[i]
+
 func _make_rock(k: int) -> ArrayMesh:
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
@@ -377,13 +382,15 @@ func blade_mesh() -> ArrayMesh:
 	_blade_mesh = st.commit()
 	return _blade_mesh
 
-func _piece(mesh: Mesh, shape: Shape3D, pos: Vector3, rot: Vector3, kind: String) -> Node3D:
+func _piece(mesh: Mesh, shape: Shape3D, pos: Vector3, rot: Vector3, kind: String, solid := true) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat(kind)
 	var root: Node3D = mi
-	if shape:
+	if shape and not kind in NO_COLLIDE:
 		var body := StaticBody3D.new()
+		body.collision_layer = LAYER_PLAY if solid else LAYER_DECOR
+		body.collision_mask = 0
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
 		body.add_child(mi)
